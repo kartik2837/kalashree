@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://YOUR_BACKEND_URL/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://YOUR_BACKEND_URL/robots.txt"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
