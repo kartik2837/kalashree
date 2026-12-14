@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 
-import towelImg from '../assets/images/towel.png';
-import badsheetImg from '../assets/images/badsheet.png';
-import curtainImg from '../assets/images/curtain.png';
-import cushioncoverImg from '../assets/images/cushioncover.png';
-import doormatImg from '../assets/images/doormat.png';
-import fittedbedsheetImg from '../assets/images/fittedbedsheet.png';
-import flannelImg from '../assets/images/flannel.png';
-import sofacoverImg from '../assets/images/sofacover.png';
+import towelImg from '../assets/images/towel.jpeg';
+import badsheetImg from '../assets/images/badsheet.jpeg';
+import curtainImg from '../assets/images/curtain.jpeg';
+import cushioncoverImg from '../assets/images/cushioncover.jpeg';
+import doormatImg from '../assets/images/doormat.jpeg';
+import fittedbedsheetImg from '../assets/images/fittedbedsheet.jpeg';
+import flannelImg from '../assets/images/flannel.jpeg';
+import sofacoverImg from '../assets/images/sofacover.jpeg';
 
 export interface BannerCardItem {
   id: number;
