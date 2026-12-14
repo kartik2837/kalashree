@@ -1,7 +1,7 @@
-import React, { Suspense, lazy, useEffect } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Banner from "./Banner";
-import ProductShowcase from "./ProductShowcase";
 
+const ProductShowcase = lazy(() => import("./ProductShowcase"));
 const Poster = lazy(() => import("../pages/Poster"));
 const Banners = lazy(() => import("../components/Banners"));
 const OurProducts = lazy(() => import("./OurProducts"));
@@ -18,14 +18,66 @@ const HOME_SEO = {
   canonical: "https://www.kalashreehomz.co/",
 };
 
-const SectionPlaceholder: React.FC<{ minHeightClass?: string }> = ({
+interface DeferredSectionProps {
+  children: React.ReactNode;
+  minHeightClass?: string;
+  delayMs?: number;
+  rootMargin?: string;
+}
+
+const DeferredSection: React.FC<DeferredSectionProps> = ({
+  children,
   minHeightClass = "min-h-[240px]",
-}) => (
-  <div
-    aria-hidden="true"
-    className={`w-full ${minHeightClass} bg-[#FFFBF5]`}
-  />
-);
+  delayMs = 2500,
+  rootMargin = "150px",
+}) => {
+  const [shouldRender, setShouldRender] = useState(false);
+  const holderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (shouldRender) return;
+
+    const timer = window.setTimeout(() => {
+      setShouldRender(true);
+    }, delayMs);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && holderRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setShouldRender(true);
+            window.clearTimeout(timer);
+            observer?.disconnect();
+          }
+        },
+        { rootMargin }
+      );
+      observer.observe(holderRef.current);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [shouldRender, delayMs, rootMargin]);
+
+  if (!shouldRender) {
+    return (
+      <div
+        ref={holderRef}
+        aria-hidden="true"
+        className={`w-full ${minHeightClass} bg-[#FFFBF5]`}
+      />
+    );
+  }
+
+  return (
+    <Suspense fallback={<div aria-hidden="true" className={`w-full ${minHeightClass} bg-[#FFFBF5]`} />}>
+      {children}
+    </Suspense>
+  );
+};
 
 const Home: React.FC = () => {
   useEffect(() => {
@@ -51,40 +103,45 @@ const Home: React.FC = () => {
   return (
     <div className="relative bg-[#FFFBF5]">
       <div className="pt-16 md:pt-20 lg:pt-24">
+        {/* Priority 1: Hero Banner (~50 KB WebP) loads immediately */}
         <Banner />
-        <ProductShowcase />
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[280px]" />}>
+        {/* Priority 2: Loads shortly after hero banner or on scroll */}
+        <DeferredSection minHeightClass="min-h-[380px]" delayMs={900} rootMargin="200px">
+          <ProductShowcase />
+        </DeferredSection>
+
+        <DeferredSection minHeightClass="min-h-[240px]" delayMs={2200}>
           <Poster />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
+        <DeferredSection minHeightClass="min-h-[240px]" delayMs={2600}>
           <Banners />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[420px]" />}>
+        <DeferredSection minHeightClass="min-h-[400px]" delayMs={3000}>
           <OurProducts />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[280px]" />}>
+        <DeferredSection minHeightClass="min-h-[260px]" delayMs={3400}>
           <Posters />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
+        <DeferredSection minHeightClass="min-h-[240px]" delayMs={3800}>
           <Bannerss />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[300px]" />}>
+        <DeferredSection minHeightClass="min-h-[280px]" delayMs={4200}>
           <Video />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[200px]" />}>
+        <DeferredSection minHeightClass="min-h-[180px]" delayMs={4500}>
           <FeatureHighlights />
-        </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
+        <DeferredSection minHeightClass="min-h-[240px]" delayMs={4800}>
           <Testimonials />
-        </Suspense>
+        </DeferredSection>
       </div>
     </div>
   );
