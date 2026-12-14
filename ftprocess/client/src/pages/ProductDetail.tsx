@@ -167,6 +167,37 @@ function formatDetailValue(val: unknown): string {
   return String(val).trim();
 }
 
+function extractProductFromResponse(payload: any): Product | null {
+  if (!payload || typeof payload !== "object") return null;
+  const candidate =
+    payload.product && typeof payload.product === "object"
+      ? payload.product
+      : payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+        ? payload.data
+        : payload;
+
+  if (candidate && (candidate._id || candidate.name)) {
+    return {
+      ...candidate,
+      images: Array.isArray(candidate.images) ? candidate.images : [],
+      stock: typeof candidate.stock === "number" ? candidate.stock : 10,
+      description: candidate.description || "",
+      isActive: candidate.isActive !== false,
+      createdAt: candidate.createdAt || new Date().toISOString(),
+    } as Product;
+  }
+  return null;
+}
+
+function extractProductsList(payload: any): Product[] {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload.products)) return payload.products;
+  if (Array.isArray(payload.data)) return payload.data;
+  if (payload.data && Array.isArray(payload.data.products)) return payload.data.products;
+  return [];
+}
+
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -244,8 +275,12 @@ export default function ProductDetail() {
     if (prod.media && prod.media.length > 0) {
       return prod.media.map((item) => ({
         ...item,
-        url: item.url ? encodeURI(item.url) : "",
-        thumbnail: item.thumbnail ? encodeURI(item.thumbnail) : item.url ? encodeURI(item.url) : "",
+        url: item.url ? getImageUrl(item.url) : "",
+        thumbnail: item.thumbnail
+          ? getImageUrl(item.thumbnail)
+          : item.url
+            ? getImageUrl(item.url)
+            : "",
       }));
     }
     if (prod.images && prod.images.length > 0) {
@@ -344,7 +379,7 @@ export default function ProductDetail() {
         return;
       }
     } catch {
-      // Fallback to product's real reviews array only
+      // Fallback to product's own reviews array
     }
 
     const realList = Array.isArray(initialProd?.reviews) ? initialProd!.reviews : [];
@@ -361,49 +396,46 @@ export default function ProductDetail() {
   };
 
   useEffect(() => {
-    if (slug) fetchProductDetails();
+    if (slug) {
+      fetchProductDetails(slug);
+    } else {
+      setError("Product not found");
+      setLoading(false);
+    }
   }, [slug]);
 
-  const fetchProductDetails = async () => {
+  const fetchProductDetails = async (targetSlug: string) => {
     try {
       setLoading(true);
       setError(null);
-      if (!slug) {
-        setError("Product not found");
-        setLoading(false);
-        return;
-      }
 
       let foundProduct: Product | null = null;
       let productsArray: Product[] = [];
 
+      // 1. Direct single-product endpoint first
       try {
-        const response = await apiClient.get("/products");
-        const productsData = response.data;
-        if (Array.isArray(productsData)) productsArray = productsData;
-        else if (productsData?.data && Array.isArray(productsData.data))
-          productsArray = productsData.data;
-        else if (productsData?.products && Array.isArray(productsData.products))
-          productsArray = productsData.products;
+        const singleRes = await apiClient.get(`/products/${encodeURIComponent(targetSlug)}`);
+        foundProduct = extractProductFromResponse(singleRes.data);
       } catch {
-        // Ignore list fetch fallback error
+        // Fallback to list lookup below
       }
 
-      const activeProducts = productsArray.filter((p) => p?.isActive === true);
-      foundProduct =
-        activeProducts.find((p) => p?.slug?.toLowerCase() === slug.toLowerCase()) ||
-        activeProducts.find((p) => p?._id?.toLowerCase() === slug.toLowerCase()) ||
-        null;
+      // 2. Fetch catalog list for fallback match & related products
+      try {
+        const listRes = await apiClient.get("/products");
+        productsArray = extractProductsList(listRes.data);
+      } catch {
+        // Ignore if list request fails
+      }
 
-      if (!foundProduct) {
-        try {
-          const singleRes = await apiClient.get(`/products/${slug}`);
-          if (singleRes.data && singleRes.data._id) {
-            foundProduct = singleRes.data;
-          }
-        } catch {
-          // Ignore single fetch error
-        }
+      const activeProducts = productsArray.filter((p) => p && p.isActive !== false);
+
+      if (!foundProduct && activeProducts.length > 0) {
+        const normalizedSlug = targetSlug.toLowerCase();
+        foundProduct =
+          activeProducts.find((p) => p?.slug?.toLowerCase() === normalizedSlug) ||
+          activeProducts.find((p) => p?._id?.toLowerCase() === normalizedSlug) ||
+          null;
       }
 
       if (foundProduct) {
@@ -439,11 +471,12 @@ export default function ProductDetail() {
               return pCat === catId && p._id !== foundProduct!._id;
             })
           : [];
-        if (related.length === 0)
+        if (related.length === 0) {
           related = activeProducts.filter((p) => p._id !== foundProduct!._id).slice(0, 4);
+        }
         setRelatedProducts(related.slice(0, 4));
       } else {
-        setError(`Product "${slug}" not found.`);
+        setError(`Product "${targetSlug}" not found.`);
       }
     } catch (err: any) {
       setError(err?.message || "Failed to load product details.");
@@ -473,7 +506,7 @@ export default function ProductDetail() {
     const canonicalUrl = `https://www.kalashreehomz.co/product/${product.slug || product._id}`;
     const primaryImage =
       overrideImage ||
-      (product.media?.[0]?.url ? encodeURI(product.media[0].url) : "") ||
+      (product.media?.[0]?.url ? getImageUrl(product.media[0].url) : "") ||
       (product.images?.[0]
         ? getImageUrl(product.images[0])
         : "https://www.kalashreehomz.co/og-image.png");
@@ -866,7 +899,6 @@ export default function ProductDetail() {
   const maxAvailable = Math.max(0, product.stock - currentCartQty);
   const mainDisplayImage = overrideImage || selectedMedia?.url || "";
 
-  // Collect every admin-added specification / attribute dynamically without hardcoding key names
   const dynamicDetails: { label: string; value: string }[] = [];
   const seenNormalizedLabels = new Set<string>();
 
@@ -1748,7 +1780,7 @@ export default function ProductDetail() {
                   rMrp > rPrice ? Math.round(((rMrp - rPrice) / rMrp) * 100) : 0;
                 let img = FALLBACK_DETAIL_IMG;
                 if (rp.media && rp.media.length > 0)
-                  img = encodeURI(rp.media[0].thumbnail || rp.media[0].url || FALLBACK_DETAIL_IMG);
+                  img = getImageUrl(rp.media[0].thumbnail || rp.media[0].url || FALLBACK_DETAIL_IMG);
                 else if (rp.images && rp.images.length > 0) img = getImageUrl(rp.images[0]);
 
                 return (
