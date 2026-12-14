@@ -16,7 +16,7 @@ const Poster: React.FC = () => {
     const probe = new Image();
     probe.src = primary;
     probe.onerror = () => {
-      setImgSrc("/assets/poster.jpeg");
+      setImgSrc("/assets/poster.png");
     };
   }, []);
 
