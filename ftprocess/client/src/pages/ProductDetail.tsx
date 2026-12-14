@@ -355,15 +355,7 @@ export default function ProductDetail() {
         else if (productsData?.products && Array.isArray(productsData.products))
           productsArray = productsData.products;
       } catch {
-        try {
-          const fallbackResponse = await apiClient.get("/api/products");
-          const productsData = fallbackResponse.data;
-          if (Array.isArray(productsData)) productsArray = productsData;
-          else if (productsData?.data && Array.isArray(productsData.data))
-            productsArray = productsData.data;
-        } catch {
-          /* ignore */
-        }
+        // Ignore list fetch fallback error
       }
 
       const activeProducts = productsArray.filter((p) => p?.isActive === true);
@@ -379,7 +371,7 @@ export default function ProductDetail() {
             foundProduct = singleRes.data;
           }
         } catch {
-          /* ignore */
+          // Ignore single fetch error
         }
       }
 
@@ -843,7 +835,6 @@ export default function ProductDetail() {
   const maxAvailable = Math.max(0, product.stock - currentCartQty);
   const mainDisplayImage = overrideImage || selectedMedia?.url || "";
 
-  // Collect all specifications & admin-added product attributes dynamically
   const mergedSpecs: { label: string; value: string }[] = [];
   const seenKeys = new Set<string>();
 
