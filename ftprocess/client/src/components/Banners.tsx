@@ -1,5 +1,5 @@
 import React from 'react';
-import banner from '../assets/klshree.png';
+import banner from '../assets/klshree.jpeg';
 
 const Banners: React.FC = () => {
   return (
