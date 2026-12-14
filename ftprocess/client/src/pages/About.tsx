@@ -12,7 +12,7 @@ import {
 } from "react-icons/fi";
 import { BASE_URL } from "../api/apiClient";
 import { applyPageSEO } from "../utils/seo";
-import aboutImg from "../assets/abouts.png";
+import aboutImg from "../assets/images/badsheet.jpeg";
 
 interface FeatureHighlight {
   id: string;
