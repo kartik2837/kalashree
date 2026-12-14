@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import bannerImg from '../assets/images/banner.png';
+import bannerImg from '../assets/images/banner.jpeg';
 
 const CustomerReviews: React.FC = () => {
   return (
