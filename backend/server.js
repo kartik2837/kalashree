@@ -62,6 +62,41 @@ const escapeXml = (str = '') =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 
+// ============================================================
+// CORS CONFIGURATION (Must be before routes & custom headers)
+// ============================================================
+const allowedOrigins = [
+  'https://www.kalashreehomz.co',
+  'https://kalashreehomz.co',
+  'https://client-kzmcmziqd-kartiks-projects-269b9970.vercel.app',
+  'https://client-iota-ebon-15.vercel.app',
+  'https://client-xi-seven-46.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+];
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      /^https:\/\/[a-z0-9-]+(-kartiks-projects-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)
+    ) {
+      return callback(null, true);
+    }
+    console.warn(`❌ CORS BLOCKED: ${origin}`);
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+  exposedHeaders: ['Content-Length', 'Content-Type'],
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
+
 // ============ Built-in Gzip Compression for Fast API JSON ============
 app.use((req, res, next) => {
   const acceptEncoding = req.headers['accept-encoding'] || '';
@@ -79,42 +114,12 @@ app.use((req, res, next) => {
       if (err || res.headersSent) return originalJson(body);
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Content-Encoding', 'gzip');
-      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Vary', 'Accept-Encoding, Origin');
       res.send(compressed);
     });
   };
   next();
 });
-
-// ============================================================
-// CORS CONFIGURATION
-// ============================================================
-const allowedOrigins = [
-  'https://www.kalashreehomz.co',
-  'https://kalashreehomz.co',
-  'https://client-iota-ebon-15.vercel.app',
-  'https://client-xi-seven-46.vercel.app',
-  'http://localhost:5173',
-  'http://localhost:3000',
-];
-
-const corsOptions = {
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    console.warn(`❌ CORS BLOCKED: ${origin}`);
-    return callback(null, false);
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
-  exposedHeaders: ['Content-Length', 'Content-Type'],
-  optionsSuccessStatus: 204,
-};
-
-app.use(cors(corsOptions));
 
 // ============ Request Logging ============
 app.use((req, res, next) => {
@@ -207,7 +212,9 @@ app.get('/sitemap.xml', async (_req, res) => {
     res.header('Content-Type', 'application/xml; charset=utf-8');
     return res.status(200).send(xml);
   } catch (err) {
-    return res.status(500).send(`<?xml version="1.0" encoding="UTF-8"?><error>${escapeXml(err.message)}</error>`);
+    return res
+      .status(500)
+      .send(`<?xml version="1.0" encoding="UTF-8"?><error>${escapeXml(err.message)}</error>`);
   }
 });
 
