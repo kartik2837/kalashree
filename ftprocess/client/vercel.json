@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "https://YOUR_BACKEND_URL/sitemap.xml"
+      "destination": "https://kalashree-nh5r.onrender.com/sitemap.xml"
     },
     {
       "source": "/robots.txt",
-      "destination": "https://YOUR_BACKEND_URL/robots.txt"
+      "destination": "https://kalashree-nh5r.onrender.com/robots.txt"
     },
     {
       "source": "/(.*)",
