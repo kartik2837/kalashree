@@ -95,7 +95,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
 
 // ============ Built-in Gzip Compression for Fast API JSON ============
 app.use((req, res, next) => {
