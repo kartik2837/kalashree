@@ -21,15 +21,13 @@ const HOME_SEO = {
 interface DeferredSectionProps {
   children: React.ReactNode;
   minHeightClass?: string;
-  delayMs?: number;
   rootMargin?: string;
 }
 
 const DeferredSection: React.FC<DeferredSectionProps> = ({
   children,
   minHeightClass = "min-h-[240px]",
-  delayMs = 2500,
-  rootMargin = "150px",
+  rootMargin = "120px 0px",
 }) => {
   const [shouldRender, setShouldRender] = useState(false);
   const holderRef = useRef<HTMLDivElement>(null);
@@ -37,30 +35,25 @@ const DeferredSection: React.FC<DeferredSectionProps> = ({
   useEffect(() => {
     if (shouldRender) return;
 
-    const timer = window.setTimeout(() => {
+    const el = holderRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
       setShouldRender(true);
-    }, delayMs);
-
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== "undefined" && holderRef.current) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            setShouldRender(true);
-            window.clearTimeout(timer);
-            observer?.disconnect();
-          }
-        },
-        { rootMargin }
-      );
-      observer.observe(holderRef.current);
+      return;
     }
 
-    return () => {
-      window.clearTimeout(timer);
-      observer?.disconnect();
-    };
-  }, [shouldRender, delayMs, rootMargin]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldRender(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldRender, rootMargin]);
 
   if (!shouldRender) {
     return (
@@ -73,7 +66,9 @@ const DeferredSection: React.FC<DeferredSectionProps> = ({
   }
 
   return (
-    <Suspense fallback={<div aria-hidden="true" className={`w-full ${minHeightClass} bg-[#FFFBF5]`} />}>
+    <Suspense
+      fallback={<div aria-hidden="true" className={`w-full ${minHeightClass} bg-[#FFFBF5]`} />}
+    >
       {children}
     </Suspense>
   );
@@ -103,43 +98,43 @@ const Home: React.FC = () => {
   return (
     <div className="relative bg-[#FFFBF5]">
       <div className="pt-16 md:pt-20 lg:pt-24">
-        {/* Priority 1: Hero Banner (~50 KB WebP) loads immediately */}
+        {/* Priority 1: Above-the-fold Hero Banner loads immediately */}
         <Banner />
 
-        {/* Priority 2: Loads shortly after hero banner or on scroll */}
-        <DeferredSection minHeightClass="min-h-[380px]" delayMs={900} rootMargin="200px">
+        {/* Below-the-fold sections load only as the user approaches them */}
+        <DeferredSection minHeightClass="min-h-[360px]" rootMargin="160px 0px">
           <ProductShowcase />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[240px]" delayMs={2200}>
+        <DeferredSection minHeightClass="min-h-[220px]">
           <Poster />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[240px]" delayMs={2600}>
+        <DeferredSection minHeightClass="min-h-[220px]">
           <Banners />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[400px]" delayMs={3000}>
+        <DeferredSection minHeightClass="min-h-[380px]">
           <OurProducts />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[260px]" delayMs={3400}>
+        <DeferredSection minHeightClass="min-h-[240px]">
           <Posters />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[240px]" delayMs={3800}>
+        <DeferredSection minHeightClass="min-h-[220px]">
           <Bannerss />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[280px]" delayMs={4200}>
+        <DeferredSection minHeightClass="min-h-[260px]">
           <Video />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[180px]" delayMs={4500}>
+        <DeferredSection minHeightClass="min-h-[160px]">
           <FeatureHighlights />
         </DeferredSection>
 
-        <DeferredSection minHeightClass="min-h-[240px]" delayMs={4800}>
+        <DeferredSection minHeightClass="min-h-[220px]">
           <Testimonials />
         </DeferredSection>
       </div>
