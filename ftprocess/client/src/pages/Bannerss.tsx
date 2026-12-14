@@ -1,5 +1,5 @@
 import React from 'react';
-import bannerImg from '../assets/images/banner.png';
+import bannerImg from '../assets/images/banner.jpeg';
 
 const CIRCLES = [
   { id: 1, alt: 'Kalashree Homz Bed Linen Collection' },
