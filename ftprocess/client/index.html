@@ -5,11 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
+    <!-- Performance: Preconnect to API & Media Origins -->
+    <link rel="preconnect" href="https://kalashree-nh5r.onrender.com" crossorigin />
+    <link rel="dns-prefetch" href="https://kalashree-nh5r.onrender.com" />
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
+    <link rel="preconnect" href="https://connect.facebook.net" crossorigin />
+
     <!-- Primary SEO Meta Tags -->
     <title>Kalashree Homz — Home Linens, Bedsheets &amp; Living Essentials</title>
     <meta
       name="description"
-      content="Shop Kalashree Homz for soft bedsheets, plush bath linens, cushion covers, and everyday home essentials crafted for comfort across India."
+      content="Shop Kalashree Homz for soft bedsheets, plush bath linens, cushion covers, and everyday home essentials crafted for comfortable living across India."
     />
     <meta
       name="keywords"
@@ -50,26 +56,27 @@
       content="Discover comfortable home textiles, bedsheets, and living essentials crafted for everyday Indian homes at Kalashree Homz."
     />
     <meta name="twitter:image" content="https://www.kalashreehomz.co/og-image.png" />
-
-    <!-- Meta Pixel Code -->
-    <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-
-      fbq('init', '1119361120711345');
-      fbq('track', 'PageView');
-    </script>
-    <!-- End Meta Pixel Code -->
   </head>
 
   <body>
-    <!-- Meta Pixel NoScript -->
+    <div id="root"></div>
+
+    <!-- Meta Pixel Code (Deferred until window load so it never delays LCP/FCP) -->
+    <script>
+      window.addEventListener("load", function () {
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+
+        fbq('init', '1119361120711345');
+        fbq('track', 'PageView');
+      });
+    </script>
     <noscript>
       <img
         height="1"
@@ -79,9 +86,6 @@
         alt=""
       />
     </noscript>
-    <!-- End Meta Pixel NoScript -->
-
-    <div id="root"></div>
 
     <script type="module" src="/src/main.tsx"></script>
   </body>
