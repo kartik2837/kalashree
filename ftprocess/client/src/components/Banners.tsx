@@ -1,16 +1,17 @@
 import React from 'react';
-import banner from '../assets/klshree.png'
-const Banners: React.FC = () => {
+import banner from '../assets/klshree.png';
 
+const Banners: React.FC = () => {
   return (
     <div style={{ width: '100%' }}>
       <picture>
-        {/* Mobile image */}
-        
-        {/* Desktop image */}
         <img
           src={banner}
-          alt="Banner"
+          alt="Kalashree Homz Special Collection Banner"
+          width={1600}
+          height={600}
+          loading="lazy"
+          decoding="async"
           style={{
             width: '100%',
             height: 'auto',
