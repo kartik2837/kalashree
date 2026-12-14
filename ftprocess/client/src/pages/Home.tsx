@@ -11,13 +11,21 @@ const Video = lazy(() => import("./Video"));
 const FeatureHighlights = lazy(() => import("./FeatureHighlights"));
 const Testimonials = lazy(() => import("../components/Testimonials"));
 
-
 const HOME_SEO = {
   title: "Kalashree Homz — Home Linens, Bedsheets & Living Essentials",
   description:
     "Shop Kalashree Homz for soft bedsheets, plush bath linens, cushion covers, and everyday home essentials crafted for comfortable living across India.",
   canonical: "https://www.kalashreehomz.co/",
 };
+
+const SectionPlaceholder: React.FC<{ minHeightClass?: string }> = ({
+  minHeightClass = "min-h-[240px]",
+}) => (
+  <div
+    aria-hidden="true"
+    className={`w-full ${minHeightClass} bg-[#FFFBF5]`}
+  />
+);
 
 const Home: React.FC = () => {
   useEffect(() => {
@@ -46,14 +54,35 @@ const Home: React.FC = () => {
         <Banner />
         <ProductShowcase />
 
-        <Suspense fallback={null}>
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[280px]" />}>
           <Poster />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
           <Banners />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[420px]" />}>
           <OurProducts />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[280px]" />}>
           <Posters />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
           <Bannerss />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[300px]" />}>
           <Video />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[200px]" />}>
           <FeatureHighlights />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder minHeightClass="min-h-[260px]" />}>
           <Testimonials />
         </Suspense>
       </div>
