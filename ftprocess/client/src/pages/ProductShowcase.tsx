@@ -33,13 +33,13 @@ interface Product {
 
 const SHOWCASE_CACHE_KEY = "kh_showcase_products_v1";
 const FALLBACK_IMAGE =
-  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='100%25' height='100%25' fill='%23FFF7ED'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23EA580C' font-family='sans-serif' font-size='18' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='256'%3E%3Crect width='100%25' height='100%25' fill='%23FFF7ED'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23EA580C' font-family='sans-serif' font-size='16' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
 
 const optimizeCardImage = (url: string): string => {
   const clean = (url || "").trim();
   if (!clean) return FALLBACK_IMAGE;
   if (clean.includes("res.cloudinary.com") && clean.includes("/upload/")) {
-    return encodeURI(clean.replace("/upload/", "/upload/w_450,q_auto,f_auto/"));
+    return encodeURI(clean.replace("/upload/", "/upload/w_360,h_280,c_pad,q_auto,f_auto/"));
   }
   return encodeURI(clean);
 };
@@ -77,7 +77,7 @@ const readInitialProducts = (): Product[] => {
     const raw = localStorage.getItem(SHOWCASE_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return parsed.slice(0, 18);
     }
   } catch {
     // Ignore storage parse error
@@ -108,6 +108,7 @@ const renderStars = (rating: number): React.ReactElement => (
 interface ShowcaseCardProps {
   product: Product;
   isWishlisted: boolean;
+  priority?: boolean;
   onSelectProduct: (product: Product) => void;
   onToggleWishlist: (e: React.MouseEvent, product: Product) => void;
   onAddToCart: (product: Product) => void;
@@ -117,6 +118,7 @@ interface ShowcaseCardProps {
 const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
   product,
   isWishlisted,
+  priority = false,
   onSelectProduct,
   onToggleWishlist,
   onAddToCart,
@@ -130,15 +132,18 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
   return (
     <div
       onClick={() => onSelectProduct(product)}
-      className="group relative bg-white rounded-2xl overflow-hidden shadow-[0_6px_24px_-6px_rgba(28,25,23,0.08)] hover:shadow-[0_20px_40px_-12px_rgba(234,88,12,0.18)] transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex-shrink-0 w-[275px] sm:w-[310px] flex flex-col"
+      className="group relative bg-white rounded-2xl overflow-hidden shadow-[0_6px_24px_-6px_rgba(28,25,23,0.08)] hover:shadow-[0_20px_40px_-12px_rgba(234,88,12,0.18)] transition-shadow duration-300 cursor-pointer flex-shrink-0 w-[275px] sm:w-[310px] h-[392px] flex flex-col"
     >
-      <div className="relative h-60 sm:h-64 overflow-hidden bg-gradient-to-b from-[#FFF9F2] to-[#FDF6EC] p-4 flex items-center justify-center">
+      <div className="relative h-60 sm:h-64 w-full overflow-hidden bg-gradient-to-b from-[#FFF9F2] to-[#FDF6EC] p-4 flex items-center justify-center flex-shrink-0">
         <img
           src={imageToShow}
           alt={product.name}
-          loading="lazy"
+          width={280}
+          height={224}
+          loading={priority ? "eager" : "lazy"}
           decoding="async"
-          className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+          fetchPriority={priority ? "high" : "low"}
+          className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
           onError={(e) => {
             const img = e.currentTarget as HTMLImageElement;
             img.onerror = null;
@@ -147,7 +152,6 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
         />
 
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
-          {/* ✅ 50% OFF badge हटा दिया */}
           {product.stock > 0 && product.stock < 10 && (
             <span className="bg-amber-500/95 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
               Only {product.stock} left
@@ -159,9 +163,9 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
           type="button"
           onClick={(e) => onToggleWishlist(e, product)}
           aria-label="Save to wishlist"
-          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 shadow-xs ${
+          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-colors duration-200 shadow-xs ${
             isWishlisted
-              ? "bg-rose-500 text-white scale-105"
+              ? "bg-rose-500 text-white"
               : "bg-white/85 text-stone-500 hover:text-rose-500 hover:bg-white"
           }`}
         >
@@ -213,8 +217,8 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
           </p>
         </div>
 
-        <div className="mt-3.5 pt-3 border-t border-stone-100">
-          <div className="flex items-baseline gap-2 mb-3">
+        <div className="mt-3 pt-2.5 border-t border-stone-100">
+          <div className="flex items-baseline gap-2 mb-2.5">
             <span className="text-xl font-extrabold text-stone-900">
               ₹{sellingPrice.toLocaleString("en-IN")}
             </span>
@@ -238,9 +242,9 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
                 onAddToCart(product);
               }}
               disabled={product.stock === 0}
-              className={`flex-1 py-2 px-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 text-xs font-bold ${
+              className={`flex-1 py-2 px-3 rounded-xl transition-colors duration-200 flex items-center justify-center gap-1.5 text-xs font-bold ${
                 product.stock > 0
-                  ? "bg-stone-900 hover:bg-stone-800 text-white shadow-xs active:scale-95"
+                  ? "bg-stone-900 hover:bg-stone-800 text-white shadow-xs"
                   : "bg-stone-200 text-stone-400 cursor-not-allowed"
               }`}
             >
@@ -262,9 +266,9 @@ const ShowcaseCard: React.FC<ShowcaseCardProps> = ({
                 onBuyNow(product);
               }}
               disabled={product.stock === 0}
-              className={`flex-1 py-2 px-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-1 text-xs font-bold ${
+              className={`flex-1 py-2 px-3 rounded-xl transition-colors duration-200 flex items-center justify-center gap-1 text-xs font-bold ${
                 product.stock > 0
-                  ? "bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white shadow-sm hover:shadow active:scale-95"
+                  ? "bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white shadow-sm"
                   : "bg-stone-200 text-stone-400 cursor-not-allowed"
               }`}
             >
@@ -285,6 +289,7 @@ interface ScrollableRowProps {
   rowTitle: string;
   subtitle: string;
   badgeText?: string;
+  isFirstRow?: boolean;
   wishlistIds: Record<string, boolean>;
   onSelectProduct: (product: Product) => void;
   onToggleWishlist: (e: React.MouseEvent, product: Product) => void;
@@ -297,6 +302,7 @@ const ScrollableRow: React.FC<ScrollableRowProps> = ({
   rowTitle,
   subtitle,
   badgeText,
+  isFirstRow = false,
   wishlistIds,
   onSelectProduct,
   onToggleWishlist,
@@ -315,7 +321,7 @@ const ScrollableRow: React.FC<ScrollableRowProps> = ({
   };
 
   return (
-    <div className="mb-12 last:mb-2">
+    <div className="mb-10 last:mb-2">
       <div className="flex items-end justify-between mb-4 px-1">
         <div>
           <div className="flex items-center gap-2.5">
@@ -337,7 +343,7 @@ const ScrollableRow: React.FC<ScrollableRowProps> = ({
             type="button"
             onClick={() => scrollRow("left")}
             aria-label="Scroll left"
-            className="w-9 h-9 rounded-full bg-white text-stone-700 hover:bg-orange-500 hover:text-white shadow-sm hover:shadow flex items-center justify-center transition-all duration-200"
+            className="w-9 h-9 rounded-full bg-white text-stone-700 hover:bg-orange-500 hover:text-white shadow-sm hover:shadow flex items-center justify-center transition-colors duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
@@ -347,7 +353,7 @@ const ScrollableRow: React.FC<ScrollableRowProps> = ({
             type="button"
             onClick={() => scrollRow("right")}
             aria-label="Scroll right"
-            className="w-9 h-9 rounded-full bg-white text-stone-700 hover:bg-orange-500 hover:text-white shadow-sm hover:shadow flex items-center justify-center transition-all duration-200"
+            className="w-9 h-9 rounded-full bg-white text-stone-700 hover:bg-orange-500 hover:text-white shadow-sm hover:shadow flex items-center justify-center transition-colors duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" />
@@ -359,14 +365,14 @@ const ScrollableRow: React.FC<ScrollableRowProps> = ({
       <div
         ref={rowRef}
         className="overflow-x-auto overflow-y-visible pb-4 pt-1 px-1 no-scrollbar"
-        style={{ scrollBehavior: "smooth" }}
       >
         <div className="flex gap-4 sm:gap-5" style={{ minWidth: "min-content" }}>
-          {products.map((product: Product) => (
+          {products.map((product: Product, idx: number) => (
             <ShowcaseCard
               key={product._id}
               product={product}
               isWishlisted={!!wishlistIds[product._id]}
+              priority={isFirstRow && idx < 2}
               onSelectProduct={onSelectProduct}
               onToggleWishlist={onToggleWishlist}
               onAddToCart={onAddToCart}
@@ -418,12 +424,12 @@ const ProductShowcase: React.FC = () => {
               : [];
       }
 
-      const activeProducts = productsList.filter((p) => p.isActive === true);
+      const activeProducts = productsList.filter((p) => p.isActive === true).slice(0, 18);
       setProducts(activeProducts);
       hasCachedRef.current = activeProducts.length > 0;
 
       try {
-        localStorage.setItem(SHOWCASE_CACHE_KEY, JSON.stringify(activeProducts.slice(0, 24)));
+        localStorage.setItem(SHOWCASE_CACHE_KEY, JSON.stringify(activeProducts));
       } catch {
         // Ignore storage quota error
       }
@@ -476,22 +482,22 @@ const ProductShowcase: React.FC = () => {
     navigate(`/product/${product.slug || product._id}`);
   };
 
-  const bestSellers = products.filter((p) => p.isFeatured === true).slice(0, 10);
+  const bestSellers = products.filter((p) => p.isFeatured === true).slice(0, 6);
   const newArrivals = [...products]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 10);
-  const allProducts = products.slice(0, 12);
+    .slice(0, 6);
+  const allProducts = products.slice(0, 6);
 
   if (loading) {
     return (
       <section className="py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-[#FFFBF5] via-[#FFF7ED] to-[#FFFBF5]">
         <div className="max-w-7xl mx-auto">
-          <div className="h-8 w-56 bg-orange-200/50 rounded-full mx-auto mb-8 animate-pulse" />
+          <div className="h-8 w-56 bg-orange-200/50 rounded-full mx-auto mb-8" />
           <div className="flex gap-5 overflow-hidden">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="w-[280px] sm:w-[310px] h-[390px] bg-white/80 rounded-2xl p-4 flex-shrink-0 animate-pulse space-y-3"
+                className="w-[280px] sm:w-[310px] h-[392px] bg-white/80 rounded-2xl p-4 flex-shrink-0 space-y-3"
               >
                 <div className="h-56 bg-orange-100/60 rounded-xl" />
                 <div className="h-4 w-3/4 bg-stone-200/70 rounded" />
@@ -559,7 +565,7 @@ const ProductShowcase: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/cart")}
-              className="bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white font-bold px-5 py-2 rounded-full transition-all duration-200 flex items-center gap-1.5 text-xs sm:text-sm shadow-sm hover:shadow"
+              className="bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white font-bold px-5 py-2 rounded-full transition-colors duration-200 flex items-center gap-1.5 text-xs sm:text-sm shadow-sm"
             >
               <span>Proceed to Cart</span>
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -574,6 +580,7 @@ const ProductShowcase: React.FC = () => {
           rowTitle="Best Sellers"
           subtitle="Most loved pieces chosen by our customers"
           badgeText="Trending"
+          isFirstRow
           wishlistIds={wishlistIds}
           onSelectProduct={handleProductClick}
           onToggleWishlist={toggleWishlist}
@@ -638,10 +645,11 @@ const ProductShowcase: React.FC = () => {
           overflow: hidden;
         }
         @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(12px); }
-          to { opacity: 1; transform: translateY(0); }
+          from { opacity: 0; transform: translate3d(0, 12px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .animate-fadeUp {
+          will-change: transform, opacity;
           animation: fadeUp 0.22s ease-out forwards;
         }
       `}</style>
