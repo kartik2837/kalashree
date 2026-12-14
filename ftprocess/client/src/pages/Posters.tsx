@@ -114,56 +114,30 @@ const EightBannersGrid: React.FC<EightBannersGridProps> = ({
   useEffect(() => {
     let active = true;
 
-    const loadCategoriesAndProducts = async () => {
+    const loadCategories = async () => {
       try {
-        const [catRes, prodRes]: any[] = await Promise.all([
-          apiClient.get('/categories').catch(() => null),
-          apiClient.get('/products').catch(() => null),
-        ]);
+        const catRes: any = await apiClient.get('/categories').catch(() => null);
+        if (!active || !catRes) return;
 
-        if (!active) return;
-
-        const rawCats = Array.isArray(catRes?.categories)
-          ? catRes.categories
-          : Array.isArray(catRes?.data)
-            ? catRes.data
-            : Array.isArray(catRes)
-              ? catRes
+        const payload = catRes?.data ?? catRes;
+        const rawCats = Array.isArray(payload?.categories)
+          ? payload.categories
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : Array.isArray(payload)
+              ? payload
               : [];
 
-        const rawProds = Array.isArray(prodRes?.products)
-          ? prodRes.products
-          : Array.isArray(prodRes?.data)
-            ? prodRes.data
-            : [];
-
-        const productDerivedCats: BackendCategory[] = [];
-        for (const p of rawProds) {
-          const c = p?.category;
-          if (c && typeof c === 'object') {
-            productDerivedCats.push({
-              name: c.name || c.title,
-              slug: c.slug,
-            });
-          } else if (typeof c === 'string' && c.trim()) {
-            productDerivedCats.push({
-              name: c.trim(),
-              slug: slugifyName(c.trim()),
-            });
-          }
-        }
-
-        const merged = [...rawCats, ...productDerivedCats].filter(
-          (item) => item && (item.slug || item.name || item.title)
+        const valid = rawCats.filter(
+          (item: BackendCategory) => item && (item.slug || item.name || item.title)
         );
-
-        setDbCategories(merged);
+        setDbCategories(valid);
       } catch {
         // Keep fallback slugs if API call fails
       }
     };
 
-    loadCategoriesAndProducts();
+    loadCategories();
     return () => {
       active = false;
     };
@@ -210,12 +184,16 @@ const EightBannersGrid: React.FC<EightBannersGridProps> = ({
           <Link
             key={item.id}
             to={targetLink}
-            className="group relative block overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm hover:shadow-xl transition-all duration-300"
+            className="group relative block overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm hover:shadow-xl transition-shadow duration-300"
           >
             <div className="aspect-[4/3] w-full overflow-hidden bg-[#FFFBF5] flex items-center justify-center p-1">
               <img
                 src={item.imageUrl}
                 alt={item.title}
+                width={400}
+                height={300}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
               />
             </div>
@@ -235,10 +213,7 @@ const EightBannersGrid: React.FC<EightBannersGridProps> = ({
 
   return (
     <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-      {/* Row 1: 4 Dynamic Category Banners */}
       {renderRow(topRow)}
-
-      {/* Row 2: 4 Dynamic Category Banners */}
       {renderRow(bottomRow)}
     </section>
   );
