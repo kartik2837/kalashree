@@ -7,14 +7,16 @@ const CustomerReviews: React.FC = () => {
     <section className="w-full py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <div className="relative w-full rounded-3xl overflow-hidden shadow-md bg-stone-900">
-          {/* Full-Width Uncropped Banner Image */}
           <img
             src={bannerImg}
             alt="Kalashree Homz Banner"
+            width={1200}
+            height={450}
+            loading="lazy"
+            decoding="async"
             className="w-full h-auto block object-contain"
           />
 
-          {/* Subtle Gradient Overlay with Minimal Text */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-transparent flex items-center">
             <div className="px-6 sm:px-12 max-w-xl space-y-2 sm:space-y-3">
               <span className="inline-block bg-orange-500 text-white text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
