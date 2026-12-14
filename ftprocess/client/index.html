@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
-    <!-- Performance: Preconnect to API & Media Origins -->
+    <!-- Performance: Priority Preconnect only for Critical API & Media -->
     <link rel="preconnect" href="https://kalashree-nh5r.onrender.com" crossorigin />
     <link rel="dns-prefetch" href="https://kalashree-nh5r.onrender.com" />
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
-    <link rel="preconnect" href="https://connect.facebook.net" crossorigin />
+    <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+    <link rel="dns-prefetch" href="https://connect.facebook.net" />
 
     <!-- Primary SEO Meta Tags -->
     <title>Kalashree Homz — Home Linens, Bedsheets &amp; Living Essentials</title>
@@ -27,7 +28,7 @@
     <!-- Canonical URL -->
     <link rel="canonical" href="https://www.kalashreehomz.co/" />
 
-    <!-- Favicon (prevents 404 /favicon.ico) -->
+    <!-- Favicon -->
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
 
@@ -56,26 +57,97 @@
       content="Discover comfortable home textiles, bedsheets, and living essentials crafted for everyday Indian homes at Kalashree Homz."
     />
     <meta name="twitter:image" content="https://www.kalashreehomz.co/og-image.png" />
+
+    <!-- Critical Zero-CLS Base Reset -->
+    <style>
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background-color: #fffbf5;
+        color: #1c1917;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overflow-x: hidden;
+      }
+      #root {
+        min-height: 100vh;
+      }
+    </style>
+
+    <!-- Early Banner API Prefetch (starts before React bundle finishes parsing) -->
+    <script>
+      (function () {
+        if (window.location.pathname !== "/") return;
+        try {
+          var cached = sessionStorage.getItem("kh_home_banners_v1");
+          if (cached) {
+            var parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) return;
+          }
+        } catch (e) {}
+
+        window.__KH_BANNER_PROMISE__ = fetch("https://kalashree-nh5r.onrender.com/api/banners")
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .then(function (data) {
+            var list = (data && (data.data || data)) || [];
+            if (Array.isArray(list)) {
+              var active = list
+                .filter(function (b) {
+                  return b && b.isActive === true;
+                })
+                .sort(function (a, b) {
+                  return (a.order || 0) - (b.order || 0);
+                });
+              try {
+                sessionStorage.setItem("kh_home_banners_v1", JSON.stringify(active));
+              } catch (e) {}
+              return active;
+            }
+            return [];
+          })
+          .catch(function () {
+            return null;
+          });
+      })();
+    </script>
   </head>
 
   <body>
     <div id="root"></div>
 
-    <!-- Meta Pixel Code (Deferred until window load so it never delays LCP/FCP) -->
-    <script>
-      window.addEventListener("load", function () {
-        !function(f,b,e,v,n,t,s)
-        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)}(window, document,'script',
-        'https://connect.facebook.net/en_US/fbevents.js');
+    <script type="module" src="/src/main.tsx"></script>
 
-        fbq('init', '1119361120711345');
-        fbq('track', 'PageView');
-      });
+    <!-- Meta Pixel Code (Deferred after load + idle/interaction so LCP & TBT stay unaffected) -->
+    <script>
+      (function () {
+        var loaded = false;
+        function loadPixel() {
+          if (loaded) return;
+          loaded = true;
+          !function(f,b,e,v,n,t,s)
+          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+          n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;s=b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t,s)}(window, document,'script',
+          'https://connect.facebook.net/en_US/fbevents.js');
+
+          fbq('init', '1119361120711345');
+          fbq('track', 'PageView');
+        }
+
+        window.addEventListener("load", function () {
+          setTimeout(loadPixel, 3500);
+        });
+        ["pointerdown", "keydown", "scroll"].forEach(function (evt) {
+          window.addEventListener(evt, loadPixel, { once: true, passive: true });
+        });
+      })();
     </script>
     <noscript>
       <img
@@ -86,7 +158,5 @@
         alt=""
       />
     </noscript>
-
-    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
