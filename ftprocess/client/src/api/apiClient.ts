@@ -153,12 +153,12 @@ import axios from 'axios';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 // Local development ke liye:
-export const BASE_URL = 'http://localhost:5000';
-export const API_URL = 'http://localhost:5000/api';
+// export const BASE_URL = 'http://localhost:5000';
+// export const API_URL = 'http://localhost:5000/api';
 
 // Render production ke liye upar ki 2 lines comment karke neeche ki 2 uncomment karein:
-// export const BASE_URL = 'https://klashreehomz.onrender.com';
-// export const API_URL = 'https://klashreehomz.onrender.com/api';
+export const BASE_URL = 'https://kalashree-nh5r.onrender.com';
+export const API_URL = 'https://kalashree-nh5r.onrender.com/api';
 
 const apiClient = axios.create({
   baseURL: API_URL,
