@@ -92,6 +92,7 @@ app.use((req, res, next) => {
 const allowedOrigins = [
   'https://www.kalashreehomz.co',
   'https://kalashreehomz.co',
+  'https://client-iota-ebon-15.vercel.app',
   'https://client-xi-seven-46.vercel.app',
   'http://localhost:5173',
   'http://localhost:3000',
@@ -104,7 +105,7 @@ const corsOptions = {
       return callback(null, true);
     }
     console.warn(`❌ CORS BLOCKED: ${origin}`);
-    return callback(new Error(`Not allowed by CORS: ${origin}`));
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
