@@ -46,27 +46,13 @@ interface ReviewItem {
   verified?: boolean;
 }
 
-interface ProductSpecifications {
-  material?: string;
-  packContents?: string;
-  capacity?: string;
-  power?: string;
-  warranty?: string;
-  brand?: string;
-  model?: string;
-  dimensions?: string;
-  careInstructions?: string;
-  weight?: string;
-  assembly?: string;
-  [key: string]: string | undefined;
-}
-
 interface Product {
   _id: string;
   name: string;
   slug?: string;
   brand?: string;
   model?: string;
+  sku?: string;
   price?: number;
   sellingPrice?: number;
   mrp?: number;
@@ -81,6 +67,7 @@ interface Product {
   stock: number;
   description: string;
   isActive: boolean;
+  isFeatured?: boolean;
   sizes?: string[];
   sizeVariants?: SizeVariant[];
   colorVariants?: ColorVariant[];
@@ -91,16 +78,8 @@ interface Product {
   rating?: number;
   numReviews?: number;
   subcategory?: string;
-  material?: string;
-  packContents?: string;
-  dimensions?: string;
-  weight?: string;
-  capacity?: string;
-  power?: string;
-  warranty?: string;
-  assembly?: string;
-  careInstructions?: string;
-  specifications?: ProductSpecifications;
+  specifications?: Record<string, any>;
+  [key: string]: any;
   createdAt: string;
 }
 
@@ -112,28 +91,80 @@ interface CartItemType {
 const FALLBACK_DETAIL_IMG =
   "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='450'%3E%3Crect width='100%25' height='100%25' fill='%23FFF7ED'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23EA580C' font-family='sans-serif' font-size='20' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
 
-const SPEC_LABELS: Record<string, string> = {
-  brand: "Brand",
-  model: "Model",
-  subcategory: "Subcategory",
-  material: "Material",
+const IGNORED_META_KEYS = new Set([
+  "_id",
+  "__v",
+  "name",
+  "slug",
+  "price",
+  "sellingPrice",
+  "mrp",
+  "originalPrice",
+  "images",
+  "media",
+  "category",
+  "stock",
+  "description",
+  "isActive",
+  "isFeatured",
+  "sizes",
+  "sizeVariants",
+  "colorVariants",
+  "aboutThisItem",
+  "reviews",
+  "rating",
+  "numReviews",
+  "specifications",
+  "createdAt",
+  "updatedAt",
+  "returnPolicy",
+  "deliveryInfo",
+]);
+
+const LABEL_OVERRIDES: Record<string, string> = {
   packContents: "Package Contents",
-  dimensions: "Dimensions",
-  weight: "Weight",
-  capacity: "Capacity",
-  power: "Power",
-  warranty: "Warranty",
-  assembly: "Assembly",
   careInstructions: "Care Instructions",
+  threadCount: "Thread Count",
+  gsm: "GSM",
+  countryOfOrigin: "Country of Origin",
+  sku: "SKU",
 };
 
-function formatSpecKey(key: string): string {
-  if (SPEC_LABELS[key]) return SPEC_LABELS[key];
+function humanizeKey(key: string): string {
+  if (LABEL_OVERRIDES[key]) return LABEL_OVERRIDES[key];
   return key
     .replace(/([A-Z])/g, " $1")
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (ch) => ch.toUpperCase())
     .trim();
+}
+
+function formatDetailValue(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (typeof val === "number") return Number.isFinite(val) ? String(val) : "";
+  if (typeof val === "string") return val.trim();
+  if (Array.isArray(val)) {
+    return val
+      .map((item) => {
+        if (typeof item === "string" || typeof item === "number") return String(item).trim();
+        if (item && typeof item === "object") {
+          return item.heading && item.detail
+            ? `${item.heading}: ${item.detail}`
+            : Object.values(item).filter(Boolean).join(" - ");
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (typeof val === "object") {
+    return Object.entries(val)
+      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+      .map(([k, v]) => `${humanizeKey(k)}: ${formatDetailValue(v)}`)
+      .join(" | ");
+  }
+  return String(val).trim();
 }
 
 export default function ProductDetail() {
@@ -492,7 +523,7 @@ export default function ProductDetail() {
       name: product.name,
       image: [primaryImage],
       description: cleanDesc,
-      sku: product._id,
+      sku: product.sku || product._id,
       brand: {
         "@type": "Brand",
         name: brandName,
@@ -835,37 +866,30 @@ export default function ProductDetail() {
   const maxAvailable = Math.max(0, product.stock - currentCartQty);
   const mainDisplayImage = overrideImage || selectedMedia?.url || "";
 
-  const mergedSpecs: { label: string; value: string }[] = [];
-  const seenKeys = new Set<string>();
+  // Collect every admin-added specification / attribute dynamically without hardcoding key names
+  const dynamicDetails: { label: string; value: string }[] = [];
+  const seenNormalizedLabels = new Set<string>();
 
-  const pushSpec = (key: string, val: unknown) => {
-    if (seenKeys.has(key)) return;
-    if (val === null || val === undefined) return;
-    const strVal =
-      typeof val === "object" ? Object.values(val).filter(Boolean).join(", ") : String(val).trim();
-    if (!strVal) return;
-    seenKeys.add(key);
-    mergedSpecs.push({ label: formatSpecKey(key), value: strVal });
+  const addDetailEntry = (rawKey: string, rawValue: unknown) => {
+    const label = humanizeKey(rawKey);
+    const norm = label.toLowerCase();
+    if (!label || seenNormalizedLabels.has(norm)) return;
+    const formatted = formatDetailValue(rawValue);
+    if (!formatted) return;
+    seenNormalizedLabels.add(norm);
+    dynamicDetails.push({ label, value: formatted });
   };
 
   if (product.specifications && typeof product.specifications === "object") {
     for (const [k, v] of Object.entries(product.specifications)) {
-      pushSpec(k, v);
+      addDetailEntry(k, v);
     }
   }
 
-  pushSpec("subcategory", product.subcategory);
-  pushSpec("brand", product.brand);
-  pushSpec("model", product.model);
-  pushSpec("material", product.material);
-  pushSpec("packContents", product.packContents);
-  pushSpec("dimensions", product.dimensions);
-  pushSpec("weight", product.weight);
-  pushSpec("capacity", product.capacity);
-  pushSpec("power", product.power);
-  pushSpec("warranty", product.warranty);
-  pushSpec("assembly", product.assembly);
-  pushSpec("careInstructions", product.careInstructions);
+  for (const [k, v] of Object.entries(product)) {
+    if (IGNORED_META_KEYS.has(k)) continue;
+    addDetailEntry(k, v);
+  }
 
   const returnLabel =
     product.returnPolicy && product.returnPolicy !== "10 days Returnable"
@@ -1378,22 +1402,22 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* TOP HIGHLIGHTS (ALL ADMIN SPECS & FIELDS) */}
-              {mergedSpecs.length > 0 && (
+              {/* ALL ADMIN-ADDED PRODUCT DETAILS & SPECIFICATIONS */}
+              {dynamicDetails.length > 0 && (
                 <div className="py-4 border-b border-stone-100">
                   <h3 className="text-base font-extrabold text-stone-900 mb-2.5">
-                    Top Highlights &amp; Specifications
+                    Product Details &amp; Specifications
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-xs sm:text-sm">
-                    {mergedSpecs.map((spec) => (
+                    {dynamicDetails.map((item) => (
                       <div
-                        key={spec.label}
+                        key={item.label}
                         className="flex justify-between items-start gap-3 py-1.5 border-b border-stone-100/70"
                       >
                         <span className="text-stone-500 font-medium flex-shrink-0">
-                          {spec.label}
+                          {item.label}
                         </span>
-                        <span className="font-bold text-stone-800 text-right">{spec.value}</span>
+                        <span className="font-bold text-stone-800 text-right">{item.value}</span>
                       </div>
                     ))}
                   </div>
