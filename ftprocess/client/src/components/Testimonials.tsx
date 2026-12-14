@@ -9,7 +9,6 @@ interface Testimonial {
   image?: string;
 }
 
-// ✅ 5 डमी समीक्षाएँ – Klashree Homz के लिए
 const testimonialsData: Testimonial[] = [
   {
     id: 1,
@@ -22,7 +21,7 @@ const testimonialsData: Testimonial[] = [
     id: 2,
     name: 'Rahul Verma',
     role: 'Hotel Owner',
-    text: 'We switched to Klashree Homz towels for our hotel. The quality is superb – they are absorbent, durable, and look premium. Guests love them!',
+    text: 'We switched to Kalashree Homz towels for our hotel. The quality is superb – they are absorbent, durable, and look premium. Guests love them!',
     rating: 5,
   },
   {
@@ -36,7 +35,7 @@ const testimonialsData: Testimonial[] = [
     id: 4,
     name: 'Vikram Singh',
     role: 'Frequent Buyer',
-    text: 'I have been a loyal customer of Klashree Homz for years. Their customer service is quick and friendly, and the products never disappoint. Truly the best!',
+    text: 'I have been a loyal customer of Kalashree Homz for years. Their customer service is quick and friendly, and the products never disappoint. Truly the best!',
     rating: 5,
   },
   {
@@ -51,13 +50,12 @@ const testimonialsData: Testimonial[] = [
 const Testimonials: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(3); // default desktop
+  const [visibleCount, setVisibleCount] = useState(3);
   const timerRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const totalSlides = testimonialsData.length;
 
-  // Responsive visible count
   useEffect(() => {
     const updateVisibleCount = () => {
       const width = window.innerWidth;
@@ -66,15 +64,16 @@ const Testimonials: React.FC = () => {
       else setVisibleCount(3);
     };
     updateVisibleCount();
-    window.addEventListener('resize', updateVisibleCount);
+    window.addEventListener('resize', updateVisibleCount, { passive: true });
     return () => window.removeEventListener('resize', updateVisibleCount);
   }, []);
 
-  // Auto‑slide every 4 seconds
   useEffect(() => {
     if (isPaused) return;
     timerRef.current = window.setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % totalSlides);
+      if (!document.hidden) {
+        setCurrentIndex((prev) => (prev + 1) % totalSlides);
+      }
     }, 4000);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -89,7 +88,10 @@ const Testimonials: React.FC = () => {
     return (
       <div className="flex items-center gap-0.5 mb-2">
         {[...Array(5)].map((_, i) => (
-          <span key={i} className={`text-xl ${i < rating ? 'text-yellow-400' : 'text-gray-300'}`}>
+          <span
+            key={i}
+            className={`text-xl ${i < rating ? 'text-yellow-400' : 'text-gray-300'}`}
+          >
             ★
           </span>
         ))}
@@ -97,15 +99,13 @@ const Testimonials: React.FC = () => {
     );
   };
 
-  // Calculate translateX value: we want to slide by one card at a time
-  // Each card width = 100% / visibleCount
   const cardWidth = 100 / visibleCount;
   const translateX = -currentIndex * cardWidth;
+  const dotCount = Math.max(1, totalSlides - visibleCount + 1);
 
   return (
     <section className="py-16 px-4 bg-gradient-to-b from-orange-50/50 to-white">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-10">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-800">
             What Our <span className="text-orange-500">Customers Say</span>
@@ -115,7 +115,6 @@ const Testimonials: React.FC = () => {
           </p>
         </div>
 
-        {/* Carousel Wrapper */}
         <div
           className="relative overflow-hidden rounded-2xl"
           onMouseEnter={() => setIsPaused(true)}
@@ -124,7 +123,10 @@ const Testimonials: React.FC = () => {
           <div
             ref={containerRef}
             className="flex transition-transform duration-500 ease-out"
-            style={{ transform: `translateX(${translateX}%)` }}
+            style={{
+              willChange: 'transform',
+              transform: `translate3d(${translateX}%, 0, 0)`,
+            }}
           >
             {testimonialsData.map((testimonial) => (
               <div
@@ -132,12 +134,15 @@ const Testimonials: React.FC = () => {
                 className="flex-shrink-0 px-3"
                 style={{ width: `${cardWidth}%` }}
               >
-                {/* ✅ Card Design */}
                 <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow p-6 h-full flex flex-col items-center text-center border border-gray-100">
                   {testimonial.image && (
                     <img
                       src={testimonial.image}
                       alt={testimonial.name}
+                      width={80}
+                      height={80}
+                      loading="lazy"
+                      decoding="async"
                       className="w-20 h-20 rounded-full object-cover border-2 border-orange-300 mb-3"
                     />
                   )}
@@ -154,16 +159,16 @@ const Testimonials: React.FC = () => {
             ))}
           </div>
 
-          {/* Dots */}
           <div className="flex justify-center gap-2 mt-6">
-            {Array.from({ length: totalSlides - visibleCount + 1 }).map((_, idx) => (
+            {Array.from({ length: dotCount }).map((_, idx) => (
               <button
+                type="button"
                 key={idx}
                 onClick={() => goToSlide(idx)}
-                className={`w-3 h-3 rounded-full transition-all duration-300 ${
+                className={`h-3 rounded-full transition-all duration-300 ${
                   idx === currentIndex
-                    ? 'bg-orange-500 w-6'
-                    : 'bg-gray-300 hover:bg-gray-400'
+                    ? 'w-6 bg-orange-500'
+                    : 'w-3 bg-gray-300 hover:bg-gray-400'
                 }`}
                 aria-label={`Go to slide ${idx + 1}`}
               />
