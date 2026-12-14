@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 
 const getPosterAssetUrl = (): string => {
   try {
-    return new URL("../assets/poster.png", import.meta.url).href;
+    return new URL("../assets/poster.jpeg", import.meta.url).href;
   } catch {
-    return "/assets/poster.png";
+    return "/assets/poster.jpeg";
   }
 };
 
