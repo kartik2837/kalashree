@@ -46,11 +46,27 @@ interface ReviewItem {
   verified?: boolean;
 }
 
+interface ProductSpecifications {
+  material?: string;
+  packContents?: string;
+  capacity?: string;
+  power?: string;
+  warranty?: string;
+  brand?: string;
+  model?: string;
+  dimensions?: string;
+  careInstructions?: string;
+  weight?: string;
+  assembly?: string;
+  [key: string]: string | undefined;
+}
+
 interface Product {
   _id: string;
   name: string;
   slug?: string;
   brand?: string;
+  model?: string;
   price?: number;
   sellingPrice?: number;
   mrp?: number;
@@ -75,25 +91,49 @@ interface Product {
   rating?: number;
   numReviews?: number;
   subcategory?: string;
-  specifications?: {
-    material?: string;
-    packContents?: string;
-    capacity?: string;
-    power?: string;
-    warranty?: string;
-    brand?: string;
-    model?: string;
-    dimensions?: string;
-    careInstructions?: string;
-    weight?: string;
-    assembly?: string;
-  };
+  material?: string;
+  packContents?: string;
+  dimensions?: string;
+  weight?: string;
+  capacity?: string;
+  power?: string;
+  warranty?: string;
+  assembly?: string;
+  careInstructions?: string;
+  specifications?: ProductSpecifications;
   createdAt: string;
 }
 
 interface CartItemType {
   productId: string;
   quantity: number;
+}
+
+const FALLBACK_DETAIL_IMG =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='450'%3E%3Crect width='100%25' height='100%25' fill='%23FFF7ED'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23EA580C' font-family='sans-serif' font-size='20' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
+
+const SPEC_LABELS: Record<string, string> = {
+  brand: "Brand",
+  model: "Model",
+  subcategory: "Subcategory",
+  material: "Material",
+  packContents: "Package Contents",
+  dimensions: "Dimensions",
+  weight: "Weight",
+  capacity: "Capacity",
+  power: "Power",
+  warranty: "Warranty",
+  assembly: "Assembly",
+  careInstructions: "Care Instructions",
+};
+
+function formatSpecKey(key: string): string {
+  if (SPEC_LABELS[key]) return SPEC_LABELS[key];
+  return key
+    .replace(/([A-Z])/g, " $1")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .trim();
 }
 
 export default function ProductDetail() {
@@ -154,8 +194,12 @@ export default function ProductDetail() {
 
   const getImageUrl = (path: string) => {
     const trimmed = (path || "").trim();
-    if (!trimmed) return "https://via.placeholder.com/600x400?text=No+Image";
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:")) {
+    if (!trimmed) return FALLBACK_DETAIL_IMG;
+    if (
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("data:")
+    ) {
       return encodeURI(trimmed);
     }
     const cleanBase = (BASE_URL || "").replace(/\/$/, "");
@@ -192,7 +236,11 @@ export default function ProductDetail() {
     if (!variant && fallbackIndex < 0) return "";
 
     if (variant) {
-      if (typeof variant.mediaIndex === "number" && variant.mediaIndex >= 0 && items[variant.mediaIndex]) {
+      if (
+        typeof variant.mediaIndex === "number" &&
+        variant.mediaIndex >= 0 &&
+        items[variant.mediaIndex]
+      ) {
         return items[variant.mediaIndex].url;
       }
       if (variant.image) {
@@ -215,7 +263,12 @@ export default function ProductDetail() {
     const items = getMediaItems(prod);
     if (items.length === 0) return;
 
-    if (variant && typeof variant.mediaIndex === "number" && variant.mediaIndex >= 0 && items[variant.mediaIndex]) {
+    if (
+      variant &&
+      typeof variant.mediaIndex === "number" &&
+      variant.mediaIndex >= 0 &&
+      items[variant.mediaIndex]
+    ) {
       setOverrideImage(null);
       setCurrentIndex(variant.mediaIndex);
       setIsAutoPlay(false);
@@ -267,7 +320,9 @@ export default function ProductDetail() {
     setReviews(realList);
     if (realList.length > 0) {
       setAvgRating(
-        Number((realList.reduce((s, r) => s + Number(r.rating || 0), 0) / realList.length).toFixed(1))
+        Number(
+          (realList.reduce((s, r) => s + Number(r.rating || 0), 0) / realList.length).toFixed(1)
+        )
       );
     } else {
       setAvgRating(0);
@@ -295,14 +350,17 @@ export default function ProductDetail() {
         const response = await apiClient.get("/products");
         const productsData = response.data;
         if (Array.isArray(productsData)) productsArray = productsData;
-        else if (productsData?.data && Array.isArray(productsData.data)) productsArray = productsData.data;
-        else if (productsData?.products && Array.isArray(productsData.products)) productsArray = productsData.products;
+        else if (productsData?.data && Array.isArray(productsData.data))
+          productsArray = productsData.data;
+        else if (productsData?.products && Array.isArray(productsData.products))
+          productsArray = productsData.products;
       } catch {
         try {
           const fallbackResponse = await apiClient.get("/api/products");
           const productsData = fallbackResponse.data;
           if (Array.isArray(productsData)) productsArray = productsData;
-          else if (productsData?.data && Array.isArray(productsData.data)) productsArray = productsData.data;
+          else if (productsData?.data && Array.isArray(productsData.data))
+            productsArray = productsData.data;
         } catch {
           /* ignore */
         }
@@ -371,12 +429,12 @@ export default function ProductDetail() {
     }
   };
 
-  // Dynamic SEO Meta Tags + Product JSON-LD Rich Snippet
   useEffect(() => {
     if (!product) return;
 
     const brandName = product.brand || "Kalashree Homz";
-    const catName = typeof product.category === "object" ? product.category.name : "Home Linens";
+    const catName =
+      typeof product.category === "object" ? product.category.name : "Home Linens";
     const activeSelling =
       product.sizeVariants?.find((sv) => sv.label === selectedSize)?.sellingPrice ??
       selectedColor?.sellingPrice ??
@@ -393,7 +451,9 @@ export default function ProductDetail() {
     const primaryImage =
       overrideImage ||
       (product.media?.[0]?.url ? encodeURI(product.media[0].url) : "") ||
-      (product.images?.[0] ? getImageUrl(product.images[0]) : "https://www.kalashreehomz.co/og-image.png");
+      (product.images?.[0]
+        ? getImageUrl(product.images[0])
+        : "https://www.kalashreehomz.co/og-image.png");
 
     document.title = pageTitle;
 
@@ -775,12 +835,46 @@ export default function ProductDetail() {
   }
 
   const { sellingPrice, mrp, discount } = getActivePricing();
-  const categoryName = typeof product.category === "object" ? product.category.name : "Home Decor";
+  const categoryName =
+    typeof product.category === "object" ? product.category.name : "Home Decor";
   const currentCartQty =
     (cartItems as CartItemType[]).find((item) => String(item.productId) === String(product._id))
       ?.quantity || 0;
   const maxAvailable = Math.max(0, product.stock - currentCartQty);
   const mainDisplayImage = overrideImage || selectedMedia?.url || "";
+
+  // Collect all specifications & admin-added product attributes dynamically
+  const mergedSpecs: { label: string; value: string }[] = [];
+  const seenKeys = new Set<string>();
+
+  const pushSpec = (key: string, val: unknown) => {
+    if (seenKeys.has(key)) return;
+    if (val === null || val === undefined) return;
+    const strVal =
+      typeof val === "object" ? Object.values(val).filter(Boolean).join(", ") : String(val).trim();
+    if (!strVal) return;
+    seenKeys.add(key);
+    mergedSpecs.push({ label: formatSpecKey(key), value: strVal });
+  };
+
+  if (product.specifications && typeof product.specifications === "object") {
+    for (const [k, v] of Object.entries(product.specifications)) {
+      pushSpec(k, v);
+    }
+  }
+
+  pushSpec("subcategory", product.subcategory);
+  pushSpec("brand", product.brand);
+  pushSpec("model", product.model);
+  pushSpec("material", product.material);
+  pushSpec("packContents", product.packContents);
+  pushSpec("dimensions", product.dimensions);
+  pushSpec("weight", product.weight);
+  pushSpec("capacity", product.capacity);
+  pushSpec("power", product.power);
+  pushSpec("warranty", product.warranty);
+  pushSpec("assembly", product.assembly);
+  pushSpec("careInstructions", product.careInstructions);
 
   const returnLabel =
     product.returnPolicy && product.returnPolicy !== "10 days Returnable"
@@ -800,9 +894,13 @@ export default function ProductDetail() {
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
         <nav className="text-xs sm:text-sm text-stone-500 mb-5 flex items-center flex-wrap gap-1.5">
-          <Link to="/" className="hover:text-orange-600 transition font-medium">Home</Link>
+          <Link to="/" className="hover:text-orange-600 transition font-medium">
+            Home
+          </Link>
           <span>›</span>
-          <Link to="/products" className="hover:text-orange-600 transition font-medium">{categoryName}</Link>
+          <Link to="/products" className="hover:text-orange-600 transition font-medium">
+            {categoryName}
+          </Link>
           <span>›</span>
           <span className="text-stone-800 font-semibold line-clamp-1">{product.name}</span>
         </nav>
@@ -831,7 +929,13 @@ export default function ProductDetail() {
                             src={item.thumbnail || item.url}
                             alt={`${product.name} view ${idx + 1}`}
                             loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const img = e.currentTarget as HTMLImageElement;
+                              img.onerror = null;
+                              img.src = FALLBACK_DETAIL_IMG;
+                            }}
                           />
                         </button>
                       );
@@ -871,6 +975,7 @@ export default function ProductDetail() {
                       key={mainDisplayImage}
                       src={mainDisplayImage}
                       alt={product.name}
+                      decoding="async"
                       style={
                         zoomPos.active
                           ? {
@@ -881,6 +986,11 @@ export default function ProductDetail() {
                       }
                       className="w-full h-auto max-h-[450px] object-contain select-none transition-transform duration-150 ease-out animate-fadeImg"
                       draggable={false}
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        img.onerror = null;
+                        img.src = FALLBACK_DETAIL_IMG;
+                      }}
                     />
                   ) : (
                     <p className="text-stone-400 text-sm">No media available</p>
@@ -968,7 +1078,9 @@ export default function ProductDetail() {
                     <span className="text-stone-300">|</span>
                     <button
                       type="button"
-                      onClick={() => reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
+                      onClick={() =>
+                        reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" })
+                      }
                       className="inline-flex items-center gap-1.5 hover:opacity-80 transition"
                     >
                       <span className="text-sm font-extrabold text-stone-900">{avgRating}</span>
@@ -1011,7 +1123,6 @@ export default function ProductDetail() {
                     <span className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                       {sellingPrice.toLocaleString("en-IN")}
                     </span>
-                 
                   </div>
                   {mrp > sellingPrice && (
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full ml-auto">
@@ -1046,7 +1157,9 @@ export default function ProductDetail() {
                       </span>
                     </div>
                     {showSizeError && (
-                      <span className="text-xs text-rose-600 font-bold">* Please select a size</span>
+                      <span className="text-xs text-rose-600 font-bold">
+                        * Please select a size
+                      </span>
                     )}
                   </div>
 
@@ -1072,6 +1185,7 @@ export default function ProductDetail() {
                               src={thumbUrl}
                               alt={`${product.name} ${size}`}
                               loading="lazy"
+                              decoding="async"
                               className="w-10 h-10 rounded-xl object-cover border border-stone-200 flex-shrink-0"
                             />
                           )}
@@ -1084,7 +1198,11 @@ export default function ProductDetail() {
                               {size}
                             </div>
                             <div className="text-[11px] font-bold text-stone-600">
-                              ₹{(variantObj ? variantObj.sellingPrice : sellingPrice).toLocaleString("en-IN")}
+                              ₹
+                              {(variantObj
+                                ? variantObj.sellingPrice
+                                : sellingPrice
+                              ).toLocaleString("en-IN")}
                             </div>
                           </div>
                         </button>
@@ -1129,6 +1247,7 @@ export default function ProductDetail() {
                               src={thumbUrl}
                               alt={`${product.name} ${cv.name}`}
                               loading="lazy"
+                              decoding="async"
                               className="w-10 h-10 rounded-xl object-cover border border-stone-200 flex-shrink-0"
                             />
                           )}
@@ -1147,7 +1266,9 @@ export default function ProductDetail() {
                             </div>
                             {cv.mrp > cv.sellingPrice && (
                               <div className="text-[10px] text-stone-400">
-                                <span className="line-through">₹{cv.mrp.toLocaleString("en-IN")}</span>{" "}
+                                <span className="line-through">
+                                  ₹{cv.mrp.toLocaleString("en-IN")}
+                                </span>{" "}
                                 <span className="text-rose-600 font-bold">(-{cvDisc}%)</span>
                               </div>
                             )}
@@ -1206,7 +1327,9 @@ export default function ProductDetail() {
                       +
                     </button>
                   </div>
-                  <span className="text-xs font-medium text-stone-500">{maxAvailable} available</span>
+                  <span className="text-xs font-medium text-stone-500">
+                    {maxAvailable} available
+                  </span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3">
@@ -1264,41 +1387,27 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* TOP HIGHLIGHTS */}
-              {product.specifications &&
-                Object.values(product.specifications).some((v) => Boolean(v)) && (
-                  <div className="py-4 border-b border-stone-100">
-                    <h3 className="text-base font-extrabold text-stone-900 mb-2.5">
-                      Top Highlights
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-xs sm:text-sm">
-                      {product.specifications.material && (
-                        <div className="flex justify-between py-1.5 border-b border-stone-100/70">
-                          <span className="text-stone-500 font-medium">Material</span>
-                          <span className="font-bold text-stone-800">{product.specifications.material}</span>
-                        </div>
-                      )}
-                      {product.specifications.packContents && (
-                        <div className="flex justify-between py-1.5 border-b border-stone-100/70">
-                          <span className="text-stone-500 font-medium">Package Contents</span>
-                          <span className="font-bold text-stone-800">{product.specifications.packContents}</span>
-                        </div>
-                      )}
-                      {product.specifications.dimensions && (
-                        <div className="flex justify-between py-1.5 border-b border-stone-100/70">
-                          <span className="text-stone-500 font-medium">Dimensions</span>
-                          <span className="font-bold text-stone-800">{product.specifications.dimensions}</span>
-                        </div>
-                      )}
-                      {product.specifications.careInstructions && (
-                        <div className="flex justify-between py-1.5 border-b border-stone-100/70">
-                          <span className="text-stone-500 font-medium">Care Instructions</span>
-                          <span className="font-bold text-stone-800">{product.specifications.careInstructions}</span>
-                        </div>
-                      )}
-                    </div>
+              {/* TOP HIGHLIGHTS (ALL ADMIN SPECS & FIELDS) */}
+              {mergedSpecs.length > 0 && (
+                <div className="py-4 border-b border-stone-100">
+                  <h3 className="text-base font-extrabold text-stone-900 mb-2.5">
+                    Top Highlights &amp; Specifications
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-xs sm:text-sm">
+                    {mergedSpecs.map((spec) => (
+                      <div
+                        key={spec.label}
+                        className="flex justify-between items-start gap-3 py-1.5 border-b border-stone-100/70"
+                      >
+                        <span className="text-stone-500 font-medium flex-shrink-0">
+                          {spec.label}
+                        </span>
+                        <span className="font-bold text-stone-800 text-right">{spec.value}</span>
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
+              )}
 
               {/* ABOUT THIS ITEM */}
               {product.aboutThisItem && product.aboutThisItem.length > 0 && (
@@ -1522,7 +1631,9 @@ export default function ProductDetail() {
                           isActiveFilter ? "bg-orange-100/80 font-bold" : "hover:bg-orange-50"
                         }`}
                       >
-                        <span className="w-10 text-left font-semibold text-stone-700">{star} star</span>
+                        <span className="w-10 text-left font-semibold text-stone-700">
+                          {star} star
+                        </span>
                         <div className="flex-1 h-2 bg-stone-200/80 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-300"
@@ -1620,9 +1731,9 @@ export default function ProductDetail() {
                 const rMrp = rp.mrp ?? rPrice;
                 const rDisc =
                   rMrp > rPrice ? Math.round(((rMrp - rPrice) / rMrp) * 100) : 0;
-                let img = "https://via.placeholder.com/300x300?text=No+Image";
+                let img = FALLBACK_DETAIL_IMG;
                 if (rp.media && rp.media.length > 0)
-                  img = rp.media[0].thumbnail || rp.media[0].url;
+                  img = encodeURI(rp.media[0].thumbnail || rp.media[0].url || FALLBACK_DETAIL_IMG);
                 else if (rp.images && rp.images.length > 0) img = getImageUrl(rp.images[0]);
 
                 return (
@@ -1638,7 +1749,13 @@ export default function ProductDetail() {
                         src={img}
                         alt={rp.name}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                        onError={(e) => {
+                          const el = e.currentTarget as HTMLImageElement;
+                          el.onerror = null;
+                          el.src = FALLBACK_DETAIL_IMG;
+                        }}
                       />
                       {rDisc > 0 && (
                         <span className="absolute top-2 left-2 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
