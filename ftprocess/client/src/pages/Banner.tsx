@@ -20,6 +20,21 @@ interface BannerData {
 
 const BANNERS_CACHE_KEY = "kh_home_banners_v1";
 
+const FALLBACK_BANNER_SVG =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='500'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231c1917'/%3E%3Cstop offset='100%25' stop-color='%23431407'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23fb923c' font-family='sans-serif' font-size='36' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
+
+function optimizeCloudinaryBanner(url: string): string {
+  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
+    return url;
+  }
+  if (url.includes("/upload/w_") || url.includes("/upload/q_auto")) {
+    return url;
+  }
+  const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
+  const targetWidth = isMobile ? 800 : 1280;
+  return url.replace("/upload/", `/upload/w_${targetWidth},q_auto,f_auto/`);
+}
+
 function readCachedBanners(): BannerData[] {
   try {
     const raw = sessionStorage.getItem(BANNERS_CACHE_KEY);
@@ -44,13 +59,16 @@ const Banner: React.FC = () => {
   const timerRef = useRef<number | null>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
 
-  // ---- Fetch banners ----
   useEffect(() => {
     let active = true;
+    const cleanBase = (BASE_URL || "").replace(/\/$/, "");
+    const apiEndpoint = cleanBase.endsWith("/api")
+      ? `${cleanBase}/banners`
+      : `${cleanBase}/api/banners`;
 
     const fetchBanners = async () => {
       try {
-        const response = await fetch(`${BASE_URL}/api/banners`);
+        const response = await fetch(apiEndpoint);
         const result = await response.json();
         if (!active) return;
 
@@ -92,7 +110,6 @@ const Banner: React.FC = () => {
     );
   }, [banners.length]);
 
-  // ---- Autoplay ----
   useEffect(() => {
     if (banners.length <= 1 || isHovered) {
       if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -126,7 +143,6 @@ const Banner: React.FC = () => {
     };
   }, [banners.length, currentIndex, isHovered, goToNext]);
 
-  // ---- Video play/pause ----
   useEffect(() => {
     if (banners.length === 0) return;
     videoRefs.current.forEach((video, idx) => {
@@ -157,11 +173,12 @@ const Banner: React.FC = () => {
     setIsHovered(false);
   };
 
-  // ---- URL helpers ----
   const getImageUrl = (imagePath: string): string => {
     const clean = (imagePath || "").trim();
-    if (!clean) return "/placeholder-image.jpg";
-    if (clean.startsWith("http")) return encodeURI(clean);
+    if (!clean) return FALLBACK_BANNER_SVG;
+    if (clean.startsWith("http") || clean.startsWith("data:")) {
+      return optimizeCloudinaryBanner(encodeURI(clean));
+    }
     const base = (BASE_URL || "").replace(/\/$/, "");
     if (clean.startsWith("/uploads/")) return encodeURI(`${base}${clean}`);
     if (clean.startsWith("uploads/")) return encodeURI(`${base}/${clean}`);
@@ -175,7 +192,7 @@ const Banner: React.FC = () => {
       }
       return getImageUrl(banner.media.url);
     }
-    return banner.image ? getImageUrl(banner.image) : "/placeholder-image.jpg";
+    return banner.image ? getImageUrl(banner.image) : FALLBACK_BANNER_SVG;
   };
 
   const isVideoBanner = (banner: BannerData): boolean => banner.media?.type === "video";
@@ -186,13 +203,12 @@ const Banner: React.FC = () => {
     return getImageUrl(url);
   };
 
-  // ---- Reserved-space skeleton to prevent CLS ----
   if (loading) {
     return (
       <div
         ref={bannerRef}
         aria-hidden="true"
-        className="w-full aspect-[16/9] max-h-[520px] bg-gradient-to-r from-orange-100/70 via-amber-50 to-orange-100/70 animate-pulse"
+        className="w-full h-[210px] sm:h-[340px] lg:h-[480px] bg-gradient-to-r from-orange-100/70 via-amber-50 to-orange-100/70 animate-pulse"
       />
     );
   }
@@ -205,8 +221,7 @@ const Banner: React.FC = () => {
         .banner-wrapper {
           position: relative;
           width: 100%;
-          min-height: 190px;
-          max-height: 520px;
+          height: 480px;
           overflow: hidden;
           user-select: none;
           display: block;
@@ -218,7 +233,6 @@ const Banner: React.FC = () => {
 
         .banner-track {
           display: flex;
-          align-items: center;
           width: 100%;
           height: 100%;
           will-change: transform;
@@ -231,6 +245,7 @@ const Banner: React.FC = () => {
           position: relative;
           min-width: 100%;
           width: 100%;
+          height: 100%;
           flex-shrink: 0;
           display: flex;
           align-items: center;
@@ -242,8 +257,7 @@ const Banner: React.FC = () => {
 
         .banner-media {
           width: 100%;
-          height: auto;
-          max-height: 520px;
+          height: 100%;
           object-fit: cover;
           object-position: center;
           display: block;
@@ -287,18 +301,13 @@ const Banner: React.FC = () => {
           animation: progressFill 3.5s linear forwards;
         }
 
-        @media (max-width: 768px) {
-          .banner-wrapper { max-height: 280px; }
-          .banner-media { max-height: 280px; }
-          .banner-text h2 { font-size: 1.65rem; }
-          .banner-text p { font-size: 0.95rem; }
+        @media (max-width: 1024px) {
+          .banner-wrapper { height: 340px; }
         }
-        @media (max-width: 480px) {
-          .banner-wrapper { min-height: 170px; max-height: 220px; }
-          .banner-media { max-height: 220px; }
-          .banner-text { padding: 0.75rem 2.5rem; }
-          .banner-text h2 { font-size: 1.25rem; }
-          .banner-text p { font-size: 0.8rem; }
+        @media (max-width: 768px) {
+          .banner-wrapper { height: 220px; }
+          .banner-text h2 { font-size: 1.55rem; }
+          .banner-text p { font-size: 0.9rem; }
         }
       `}</style>
 
@@ -342,8 +351,8 @@ const Banner: React.FC = () => {
                   <img
                     src={mediaUrl}
                     alt={banner.title || `Kalashree Homz Banner ${index + 1}`}
-                    width={1600}
-                    height={600}
+                    width={1280}
+                    height={480}
                     loading={isFirstSlide ? "eager" : "lazy"}
                     decoding="async"
                     fetchPriority={isFirstSlide ? "high" : "low"}
@@ -351,7 +360,7 @@ const Banner: React.FC = () => {
                     onError={(e) => {
                       const img = e.currentTarget as HTMLImageElement;
                       img.onerror = null;
-                      img.src = "/placeholder-image.jpg";
+                      img.src = FALLBACK_BANNER_SVG;
                     }}
                   />
                 )}
