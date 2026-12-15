@@ -21,7 +21,7 @@ interface BannerData {
 const BANNERS_CACHE_KEY = "kh_home_banners_v1";
 
 const FALLBACK_BANNER_SVG =
-  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='500'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231c1917'/%3E%3Cstop offset='100%25' stop-color='%23431407'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23fb923c' font-family='sans-serif' font-size='36' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1260' height='540'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231c1917'/%3E%3Cstop offset='100%25' stop-color='%23431407'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23fb923c' font-family='sans-serif' font-size='36' font-weight='bold'%3EKalashree Homz%3C/text%3E%3C/svg%3E";
 
 function optimizeCloudinaryBanner(url: string): string {
   if (!url || !url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
@@ -31,7 +31,7 @@ function optimizeCloudinaryBanner(url: string): string {
     return url;
   }
   const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
-  const targetWidth = isMobile ? 800 : 1280;
+  const targetWidth = isMobile ? 840 : 1260;
   return url.replace("/upload/", `/upload/w_${targetWidth},q_auto,f_auto/`);
 }
 
@@ -68,6 +68,18 @@ const Banner: React.FC = () => {
 
     const fetchBanners = async () => {
       try {
+        const pendingPrefetch = (window as any).__KH_BANNER_PROMISE__;
+        if (pendingPrefetch) {
+          (window as any).__KH_BANNER_PROMISE__ = null;
+          const prefetched = await pendingPrefetch;
+          if (active && Array.isArray(prefetched) && prefetched.length > 0) {
+            setBanners(prefetched);
+            videoRefs.current = new Array(prefetched.length).fill(null);
+            setLoading(false);
+            return;
+          }
+        }
+
         const response = await fetch(apiEndpoint);
         const result = await response.json();
         if (!active) return;
@@ -203,12 +215,13 @@ const Banner: React.FC = () => {
     return getImageUrl(url);
   };
 
+  // Reserved 21:9 skeleton to prevent CLS
   if (loading) {
     return (
       <div
         ref={bannerRef}
         aria-hidden="true"
-        className="w-full h-[210px] sm:h-[340px] lg:h-[480px] bg-gradient-to-r from-orange-100/70 via-amber-50 to-orange-100/70 animate-pulse"
+        className="w-full aspect-[21/9] bg-gradient-to-r from-orange-100/70 via-amber-50 to-orange-100/70"
       />
     );
   }
@@ -221,7 +234,7 @@ const Banner: React.FC = () => {
         .banner-wrapper {
           position: relative;
           width: 100%;
-          height: 480px;
+          aspect-ratio: 21 / 9;
           overflow: hidden;
           user-select: none;
           display: block;
@@ -280,13 +293,13 @@ const Banner: React.FC = () => {
           text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
         }
         .banner-text h2 {
-          font-size: 2.8rem;
+          font-size: 2.6rem;
           font-weight: 800;
           margin-bottom: 0.4rem;
           line-height: 1.15;
         }
         .banner-text p {
-          font-size: 1.2rem;
+          font-size: 1.15rem;
           opacity: 0.95;
           max-width: 720px;
         }
@@ -301,13 +314,10 @@ const Banner: React.FC = () => {
           animation: progressFill 3.5s linear forwards;
         }
 
-        @media (max-width: 1024px) {
-          .banner-wrapper { height: 340px; }
-        }
         @media (max-width: 768px) {
-          .banner-wrapper { height: 220px; }
-          .banner-text h2 { font-size: 1.55rem; }
-          .banner-text p { font-size: 0.9rem; }
+          .banner-text { padding: 0.6rem 2.4rem; }
+          .banner-text h2 { font-size: 1.35rem; margin-bottom: 0.2rem; }
+          .banner-text p { font-size: 0.82rem; }
         }
       `}</style>
 
@@ -351,8 +361,8 @@ const Banner: React.FC = () => {
                   <img
                     src={mediaUrl}
                     alt={banner.title || `Kalashree Homz Banner ${index + 1}`}
-                    width={1280}
-                    height={480}
+                    width={1260}
+                    height={540}
                     loading={isFirstSlide ? "eager" : "lazy"}
                     decoding="async"
                     fetchPriority={isFirstSlide ? "high" : "low"}
