@@ -187,8 +187,44 @@
 
 
 
+// // routes/orderRoutes.js
+// import express from 'express';
+// import {
+//   createOrder,
+//   getMyOrders,
+//   getOrderById,
+//   acceptOrder,
+//   rejectOrder,
+//   updateShipmentStatus,
+//   cancelOrderByCustomer,  // 👈 NEW Import
+// } from '../controllers/orderController.js';
+
+// const router = express.Router();
+
+// router.post('/', createOrder);
+// router.get('/myorders', getMyOrders);
+// router.get('/:id', getOrderById);
+// router.patch('/:id/accept', acceptOrder);
+// router.patch('/:id/reject', rejectOrder);
+// router.patch('/:id/shipment-status', updateShipmentStatus);
+
+// // ✅ NEW: Customer Cancel Route
+// router.delete('/:id/cancel', cancelOrderByCustomer);
+
+// export default router;
+
+
+
+
+
+
+
+
+
+
 // routes/orderRoutes.js
 import express from 'express';
+import { protect } from '../middleware/authMiddleware.js'; // check exact filename in your backend/middleware folder
 import {
   createOrder,
   getMyOrders,
@@ -196,19 +232,22 @@ import {
   acceptOrder,
   rejectOrder,
   updateShipmentStatus,
-  cancelOrderByCustomer,  // 👈 NEW Import
+  cancelOrderByCustomer,
 } from '../controllers/orderController.js';
 
 const router = express.Router();
 
+// Optional protect on createOrder if logged-in checkout is required; keep as-is if guest checkout is allowed
 router.post('/', createOrder);
-router.get('/myorders', getMyOrders);
-router.get('/:id', getOrderById);
-router.patch('/:id/accept', acceptOrder);
-router.patch('/:id/reject', rejectOrder);
-router.patch('/:id/shipment-status', updateShipmentStatus);
 
-// ✅ NEW: Customer Cancel Route
-router.delete('/:id/cancel', cancelOrderByCustomer);
+// Protected routes — keep BEFORE /:id
+router.get('/my-orders', protect, getMyOrders);
+router.get('/myorders', protect, getMyOrders);
+
+router.get('/:id', protect, getOrderById);
+router.patch('/:id/accept', protect, acceptOrder);
+router.patch('/:id/reject', protect, rejectOrder);
+router.patch('/:id/shipment-status', protect, updateShipmentStatus);
+router.delete('/:id/cancel', protect, cancelOrderByCustomer);
 
 export default router;
