@@ -66,7 +66,7 @@ const escapeXml = (str = '') =>
 // CORS CONFIGURATION (Must be before routes & custom headers)
 // ============================================================
 const allowedOrigins = [
-  'https://twin-mintcream-snake-99.hostingersite.com'
+  'https://festive-yellowgreen-dove-54.hostingersite.com'
   'https://www.kalashreehomz.co',
   'https://kalashreehomz.co',
   'https://client-kzmcmziqd-kartiks-projects-269b9970.vercel.app',
