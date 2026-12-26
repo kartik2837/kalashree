@@ -19,6 +19,7 @@ interface MediaItem {
 interface VariantColor {
   name: string;
   colorCode: string;
+  mediaIndex?: number;
 }
 
 interface SizeVariant {
@@ -28,8 +29,6 @@ interface SizeVariant {
   stock: string;
   mediaIndices: number[];
   colors: VariantColor[];
-  newColorName: string;
-  newColorCode: string;
 }
 
 interface HighlightItem {
@@ -164,13 +163,6 @@ const EditProduct: React.FC = () => {
         setExistingMedia(mediaItems);
         setMediaToKeep(keepList);
 
-        const fallbackColors: VariantColor[] = (product.colorVariants || [])
-          .filter((cv: any) => cv?.name)
-          .map((cv: any) => ({
-            name: cv.name,
-            colorCode: cv.colorCode || resolveAnyColorHex(cv.name),
-          }));
-
         const loadedVariants: SizeVariant[] = (product.sizeVariants || []).map((sv: any) => {
           let indices: number[] = [];
           if (Array.isArray(sv.mediaIndices) && sv.mediaIndices.length > 0) {
@@ -185,13 +177,13 @@ const EditProduct: React.FC = () => {
             if (found >= 0) indices = [found];
           }
 
-          const existingColors: VariantColor[] =
-            Array.isArray(sv.colors) && sv.colors.length > 0
-              ? sv.colors.map((c: any) => ({
-                  name: c.name || '',
-                  colorCode: c.colorCode || resolveAnyColorHex(c.name || ''),
-                }))
-              : fallbackColors;
+          const existingColors: VariantColor[] = Array.isArray(sv.colors)
+            ? sv.colors.map((c: any) => ({
+                name: c.name || c.colorCode || '',
+                colorCode: c.colorCode || resolveAnyColorHex(c.name || ''),
+                mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+              }))
+            : [];
 
           return {
             label: sv.label || '',
@@ -200,8 +192,6 @@ const EditProduct: React.FC = () => {
             stock: String(sv.stock ?? 10),
             mediaIndices: indices,
             colors: existingColors,
-            newColorName: '',
-            newColorCode: '#0000FF',
           };
         });
 
@@ -215,9 +205,7 @@ const EditProduct: React.FC = () => {
               mrp: defaultMrp,
               stock: defaultStock || '10',
               mediaIndices: [],
-              colors: fallbackColors,
-              newColorName: '',
-              newColorCode: '#0000FF',
+              colors: [],
             });
           }
         });
@@ -299,8 +287,6 @@ const EditProduct: React.FC = () => {
         stock: formData.stock || '10',
         mediaIndices: [],
         colors: [],
-        newColorName: '',
-        newColorCode: '#0000FF',
       },
     ]);
   };
@@ -328,35 +314,37 @@ const EditProduct: React.FC = () => {
     setSizeVariants(updated);
   };
 
-  const handleVariantColorNameInput = (variantIdx: number, val: string) => {
-    const autoHex = resolveAnyColorHex(val, '');
+  const setPhotoColor = (variantIdx: number, mediaIdx: number, hexColor: string) => {
     const updated = [...sizeVariants];
-    updated[variantIdx] = {
-      ...updated[variantIdx],
-      newColorName: val,
-      ...(autoHex ? { newColorCode: autoHex } : {}),
-    };
+    const sv = updated[variantIdx];
+    const existingColors = [...(sv.colors || [])];
+    const foundIdx = existingColors.findIndex((c) => c.mediaIndex === mediaIdx);
+
+    if (foundIdx >= 0) {
+      existingColors[foundIdx] = {
+        ...existingColors[foundIdx],
+        name: hexColor,
+        colorCode: hexColor,
+        mediaIndex: mediaIdx,
+      };
+    } else {
+      existingColors.push({
+        name: hexColor,
+        colorCode: hexColor,
+        mediaIndex: mediaIdx,
+      });
+    }
+
+    updated[variantIdx] = { ...sv, colors: existingColors };
     setSizeVariants(updated);
   };
 
-  const addColorToVariant = (variantIdx: number) => {
-    const sv = sizeVariants[variantIdx];
-    const name = (sv.newColorName || '').trim() || sv.newColorCode || '#0000FF';
-    const code = sv.newColorCode || resolveAnyColorHex(name);
+  const removePhotoColor = (variantIdx: number, mediaIdx: number) => {
     const updated = [...sizeVariants];
+    const sv = updated[variantIdx];
     updated[variantIdx] = {
       ...sv,
-      colors: [...(sv.colors || []), { name, colorCode: code }],
-      newColorName: '',
-    };
-    setSizeVariants(updated);
-  };
-
-  const removeColorFromVariant = (variantIdx: number, colorIdx: number) => {
-    const updated = [...sizeVariants];
-    updated[variantIdx] = {
-      ...updated[variantIdx],
-      colors: updated[variantIdx].colors.filter((_, i) => i !== colorIdx),
+      colors: (sv.colors || []).filter((c) => c.mediaIndex !== mediaIdx),
     };
     setSizeVariants(updated);
   };
@@ -429,6 +417,15 @@ const EditProduct: React.FC = () => {
         mediaIndices: sv.mediaIndices
           .filter((i) => i !== index)
           .map((i) => (i > index ? i - 1 : i)),
+        colors: (sv.colors || [])
+          .filter((c) => c.mediaIndex !== index)
+          .map((c) => ({
+            ...c,
+            mediaIndex:
+              typeof c.mediaIndex === 'number' && c.mediaIndex > index
+                ? c.mediaIndex - 1
+                : c.mediaIndex,
+          })),
       }))
     );
   };
@@ -444,6 +441,15 @@ const EditProduct: React.FC = () => {
         mediaIndices: sv.mediaIndices
           .filter((i) => i !== globalIdx)
           .map((i) => (i > globalIdx ? i - 1 : i)),
+        colors: (sv.colors || [])
+          .filter((c) => c.mediaIndex !== globalIdx)
+          .map((c) => ({
+            ...c,
+            mediaIndex:
+              typeof c.mediaIndex === 'number' && c.mediaIndex > globalIdx
+                ? c.mediaIndex - 1
+                : c.mediaIndex,
+          })),
       }))
     );
   };
@@ -474,38 +480,26 @@ const EditProduct: React.FC = () => {
 
     const cleanSizeVariants = sizeVariants
       .filter((sv) => sv.label.trim())
-      .map((sv) => {
-        const pendingName = (sv.newColorName || '').trim();
-        const combinedColors = pendingName
-          ? [
-              ...(sv.colors || []),
-              {
-                name: pendingName,
-                colorCode: sv.newColorCode || resolveAnyColorHex(pendingName),
-              },
-            ]
-          : sv.colors || [];
-
-        return {
-          label: sv.label.trim(),
-          sellingPrice: Number(sv.sellingPrice) || sellingPriceNum,
-          mrp: Number(sv.mrp) || mrpNum,
-          stock: Number(sv.stock) || 10,
-          mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
-          mediaIndices: sv.mediaIndices,
-          colors: combinedColors.map((c) => ({
-            name: c.name.trim(),
-            colorCode: c.colorCode || resolveAnyColorHex(c.name),
-            mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
-          })),
-        };
-      });
+      .map((sv) => ({
+        label: sv.label.trim(),
+        sellingPrice: Number(sv.sellingPrice) || sellingPriceNum,
+        mrp: Number(sv.mrp) || mrpNum,
+        stock: Number(sv.stock) || 10,
+        mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
+        mediaIndices: sv.mediaIndices,
+        colors: (sv.colors || []).map((c) => ({
+          name: (c.name || c.colorCode || '').trim(),
+          colorCode: c.colorCode || resolveAnyColorHex(c.name),
+          mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+        })),
+      }));
 
     const uniqueColorMap = new Map<string, { name: string; colorCode: string }>();
     cleanSizeVariants.forEach((sv) => {
       sv.colors.forEach((c) => {
-        if (c.name && !uniqueColorMap.has(c.name.toLowerCase())) {
-          uniqueColorMap.set(c.name.toLowerCase(), { name: c.name, colorCode: c.colorCode });
+        const key = (c.colorCode || c.name).toLowerCase();
+        if (key && !uniqueColorMap.has(key)) {
+          uniqueColorMap.set(key, { name: c.name, colorCode: c.colorCode });
         }
       });
     });
@@ -516,11 +510,10 @@ const EditProduct: React.FC = () => {
         .map((c) => c.trim())
         .filter(Boolean)
         .forEach((name) => {
-          if (!uniqueColorMap.has(name.toLowerCase())) {
-            uniqueColorMap.set(name.toLowerCase(), {
-              name,
-              colorCode: resolveAnyColorHex(name),
-            });
+          const hex = resolveAnyColorHex(name);
+          const key = hex.toLowerCase();
+          if (!uniqueColorMap.has(key)) {
+            uniqueColorMap.set(key, { name, colorCode: hex });
           }
         });
     }
@@ -612,7 +605,7 @@ const EditProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Edit Product</h1>
             <p className="text-gray-500 mt-1">
-              Manage photos, size variants &amp; pick any colour below images
+              Manage photos, size variants &amp; click the dot under any photo to set its colour
             </p>
           </div>
 
@@ -862,15 +855,16 @@ const EditProduct: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. SIZE VARIANTS: SIZE -> IMAGES -> ANY COLOUR */}
+            {/* 3. SIZE VARIANTS: SIZE -> IMAGES + COLOUR DOT UNDER EACH IMAGE */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
                 <div>
                   <h2 className="text-lg font-bold text-gray-800">
-                    3. Size Variants (Size → Images → Any Colour)
+                    3. Size Variants (Size → Photos → Colour Dot under Photo)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Select multiple photos &amp; add any colour below images
+                    Tick photos for each size, and click the circle dot under any photo to pick its
+                    colour
                   </p>
                 </div>
                 <button
@@ -937,7 +931,7 @@ const EditProduct: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 2. SIZE KE NEECHE: MULTIPLE IMAGES */}
+                  {/* 2. SIZE KE NEECHE: MULTIPLE IMAGES + HAR IMAGE KE NEECHE COLOUR DOT */}
                   <div className="pt-2 border-t border-gray-200">
                     <p className="text-xs font-bold text-gray-700 mb-2">
                       Select Photos for {sv.label || 'this Size'} ({sv.mediaIndices.length}{' '}
@@ -948,100 +942,81 @@ const EditProduct: React.FC = () => {
                         Upload photos in Section 1 first
                       </p>
                     ) : (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-3">
                         {combinedMediaList.map((m, mIdx) => {
                           const isSelected = sv.mediaIndices.includes(mIdx);
+                          const photoColor = (sv.colors || []).find((c) => c.mediaIndex === mIdx);
+
                           return (
-                            <button
-                              key={mIdx}
-                              type="button"
-                              onClick={() => toggleVariantMedia(idx, mIdx)}
-                              className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition ${
-                                isSelected
-                                  ? 'border-orange-500 ring-2 ring-orange-300'
-                                  : 'border-gray-200 opacity-70 hover:opacity-100'
-                              }`}
-                            >
-                              {m.type === 'video' ? (
-                                <video src={m.url} className="w-full h-full object-cover" muted />
-                              ) : (
-                                <img
-                                  src={m.url}
-                                  alt={`Photo ${m.label}`}
-                                  className="w-full h-full object-cover"
-                                />
-                              )}
-                              <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] font-bold text-center">
-                                {m.label}
-                              </span>
-                              {isSelected && (
-                                <span className="absolute top-0.5 right-0.5 bg-orange-500 text-white rounded-full p-0.5">
-                                  <FiCheck size={10} />
+                            <div key={mIdx} className="flex flex-col items-center gap-1.5">
+                              {/* IMAGE */}
+                              <button
+                                type="button"
+                                onClick={() => toggleVariantMedia(idx, mIdx)}
+                                className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition ${
+                                  isSelected
+                                    ? 'border-orange-500 ring-2 ring-orange-300'
+                                    : 'border-gray-200 opacity-75 hover:opacity-100'
+                                }`}
+                              >
+                                {m.type === 'video' ? (
+                                  <video
+                                    src={m.url}
+                                    className="w-full h-full object-cover"
+                                    muted
+                                  />
+                                ) : (
+                                  <img
+                                    src={m.url}
+                                    alt={`Photo ${m.label}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                )}
+                                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] font-bold text-center">
+                                  {m.label}
                                 </span>
-                              )}
-                            </button>
+                                {isSelected && (
+                                  <span className="absolute top-0.5 right-0.5 bg-orange-500 text-white rounded-full p-0.5">
+                                    <FiCheck size={10} />
+                                  </span>
+                                )}
+                              </button>
+
+                              {/* IMAGE KE TURANT NEECHE COLOUR DOT */}
+                              <div className="flex items-center gap-1">
+                                <label
+                                  title={
+                                    photoColor
+                                      ? `Colour: ${photoColor.colorCode} (Click to change)`
+                                      : 'Click to pick colour dot'
+                                  }
+                                  className="relative w-5 h-5 rounded-full border-2 border-gray-300 cursor-pointer overflow-hidden shadow-xs hover:scale-110 transition"
+                                  style={{
+                                    backgroundColor: photoColor ? photoColor.colorCode : '#ffffff',
+                                  }}
+                                >
+                                  <input
+                                    type="color"
+                                    value={photoColor?.colorCode || '#0000FF'}
+                                    onChange={(e) => setPhotoColor(idx, mIdx, e.target.value)}
+                                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                  />
+                                </label>
+
+                                {photoColor && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removePhotoColor(idx, mIdx)}
+                                    className="text-gray-400 hover:text-red-500 text-xs font-bold leading-none"
+                                    title="Remove colour"
+                                  >
+                                    ×
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           );
                         })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 3. IMAGES KE NEECHE: KOI BHI COLOUR (PICKER + CUSTOM NAME) */}
-                  <div className="pt-2 border-t border-gray-200">
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                      Add Any Colour (Pick shade or type name / hex)
-                    </label>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="color"
-                        value={sv.newColorCode || '#0000FF'}
-                        onChange={(e) => updateSizeVariant(idx, 'newColorCode', e.target.value)}
-                        className="w-9 h-9 p-0.5 border border-gray-300 rounded-lg cursor-pointer bg-white flex-shrink-0"
-                        title="Pick any colour"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Colour name (e.g. Pista, Rose Gold, Blue)"
-                        value={sv.newColorName}
-                        onChange={(e) => handleVariantColorNameInput(idx, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addColorToVariant(idx);
-                          }
-                        }}
-                        className="flex-1 min-w-[160px] px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => addColorToVariant(idx)}
-                        className="px-3.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition"
-                      >
-                        + Add
-                      </button>
-                    </div>
-
-                    {sv.colors.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                        {sv.colors.map((c, cIdx) => (
-                          <span
-                            key={cIdx}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-800 shadow-2xs"
-                          >
-                            <span
-                              className="w-3.5 h-3.5 rounded-full border border-black/20"
-                              style={{ backgroundColor: c.colorCode }}
-                            />
-                            <span className="capitalize">{c.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => removeColorFromVariant(idx, cIdx)}
-                              className="text-gray-400 hover:text-red-500 ml-0.5"
-                            >
-                              <FiX size={12} />
-                            </button>
-                          </span>
-                        ))}
                       </div>
                     )}
                   </div>
