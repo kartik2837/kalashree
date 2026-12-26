@@ -1,3 +1,4 @@
+
 // import express from 'express';
 // import dotenv from 'dotenv';
 // import cors from 'cors';
@@ -66,7 +67,7 @@
 // // CORS CONFIGURATION (Must be before routes & custom headers)
 // // ============================================================
 // const allowedOrigins = [
-//   'https://festive-yellowgreen-dove-54.hostingersite.com'
+//   'https://festive-yellowgreen-dove-54.hostingersite.com',
 //   'https://www.kalashreehomz.co',
 //   'https://kalashreehomz.co',
 //   'https://client-kzmcmziqd-kartiks-projects-269b9970.vercel.app',
@@ -90,7 +91,7 @@
 //   },
 //   credentials: true,
 //   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-//   allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+//   allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'Cookie'],
 //   exposedHeaders: ['Content-Length', 'Content-Type'],
 //   optionsSuccessStatus: 204,
 // };
@@ -284,6 +285,7 @@
 //     app.listen(PORT, () => {
 //       console.log(`🚀 Server running on port ${PORT}`);
 //       console.log(`📁 Uploads path: ${uploadsPath}`);
+//       console.log(`🌐 Allowed CORS origins: ${allowedOrigins.join(', ')}`);
 //     });
 //   } catch (err) {
 //     console.error('❌ Failed to start server:', err.message);
@@ -292,6 +294,15 @@
 // })();
 
 // export default app;
+
+
+
+
+
+
+
+
+
 
 
 
@@ -377,6 +388,7 @@ const escapeXml = (str = '') =>
 // ============================================================
 const allowedOrigins = [
   'https://festive-yellowgreen-dove-54.hostingersite.com',
+  'https://twin-mintcream-snake-99.hostingersite.com',
   'https://www.kalashreehomz.co',
   'https://kalashreehomz.co',
   'https://client-kzmcmziqd-kartiks-projects-269b9970.vercel.app',
@@ -407,6 +419,27 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
+// ============ Fast Cache Headers for Public Read-Only APIs ============
+const PUBLIC_CACHE_PREFIXES = [
+  '/api/banners',
+  '/api/categories',
+  '/api/products',
+  '/api/footer',
+  '/api/policies',
+  '/api/about',
+  '/api/contact-config',
+];
+
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    PUBLIC_CACHE_PREFIXES.some((prefix) => req.path.startsWith(prefix))
+  ) {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  }
+  next();
+});
+
 // ============ Built-in Gzip Compression for Fast API JSON ============
 app.use((req, res, next) => {
   const acceptEncoding = req.headers['accept-encoding'] || '';
@@ -428,12 +461,6 @@ app.use((req, res, next) => {
       res.send(compressed);
     });
   };
-  next();
-});
-
-// ============ Request Logging ============
-app.use((req, res, next) => {
-  console.log(`📝 ${req.method} ${req.originalUrl}`);
   next();
 });
 
@@ -529,7 +556,7 @@ app.get('/sitemap.xml', async (_req, res) => {
 });
 
 // ============ HEALTH CHECK ============
-app.get('/health', async (req, res) => {
+app.get('/health', async (_req, res) => {
   try {
     res.json({
       status: 'OK',
@@ -544,7 +571,7 @@ app.get('/health', async (req, res) => {
 });
 
 // ============ ROOT ENDPOINT ============
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
   res.json({
     success: true,
     message: 'E-commerce API is running...',
@@ -594,7 +621,6 @@ process.on('unhandledRejection', (reason, promise) => {
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📁 Uploads path: ${uploadsPath}`);
-      console.log(`🌐 Allowed CORS origins: ${allowedOrigins.join(', ')}`);
     });
   } catch (err) {
     console.error('❌ Failed to start server:', err.message);
@@ -603,3 +629,4 @@ process.on('unhandledRejection', (reason, promise) => {
 })();
 
 export default app;
+
