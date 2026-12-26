@@ -6,7 +6,9 @@
     <meta name="google-site-verification" content="google0fefa8f48894c46c" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
-    <!-- Performance: Preconnect only for Cloudinary media -->
+    <!-- Performance: Preconnect for Backend API & Cloudinary Media -->
+    <link rel="preconnect" href="https://twin-mintcream-snake-99.hostingersite.com" crossorigin />
+    <link rel="dns-prefetch" href="https://twin-mintcream-snake-99.hostingersite.com" />
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
     <link rel="dns-prefetch" href="https://res.cloudinary.com" />
     <link rel="dns-prefetch" href="https://connect.facebook.net" />
@@ -75,15 +77,32 @@
       }
     </style>
 
-    <!-- Early Same-Origin Banner API Prefetch + LCP Image Preload -->
+    <!-- Early Banner API Prefetch + Exact-Match LCP Image Preload -->
     <script>
       (function () {
         if (window.location.pathname !== "/") return;
 
+        var isLocal =
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1";
+        var apiBase = isLocal
+          ? "http://localhost:5000"
+          : "https://twin-mintcream-snake-99.hostingersite.com";
+
         function optimizeCloudinary(url) {
           if (!url || typeof url !== "string") return url;
-          if (url.includes("res.cloudinary.com") && url.includes("/upload/") && !url.includes("f_auto")) {
-            return url.replace("/upload/", "/upload/f_auto,q_auto,w_1200/");
+          if (
+            url.includes("res.cloudinary.com") &&
+            url.includes("/upload/") &&
+            !url.includes("/upload/w_") &&
+            !url.includes("/upload/q_auto") &&
+            !url.includes("/upload/f_auto")
+          ) {
+            var targetWidth = window.innerWidth <= 768 ? 720 : 1260;
+            return url.replace(
+              "/upload/",
+              "/upload/f_auto,q_auto:eco,w_" + targetWidth + ",c_limit/"
+            );
           }
           return url;
         }
@@ -91,12 +110,14 @@
         function preloadHero(list) {
           if (!Array.isArray(list) || !list.length) return;
           var first = list[0];
-          var rawUrl = first && (first.image || (first.media && first.media.url));
+          var rawUrl =
+            first &&
+            ((first.media && (first.media.thumbnail || first.media.url)) || first.image);
           if (!rawUrl) return;
           var link = document.createElement("link");
           link.rel = "preload";
           link.as = "image";
-          link.href = optimizeCloudinary(rawUrl);
+          link.href = optimizeCloudinary(encodeURI(rawUrl.trim()));
           link.setAttribute("fetchpriority", "high");
           document.head.appendChild(link);
         }
@@ -112,7 +133,7 @@
           }
         } catch (e) {}
 
-        window.__KH_BANNER_PROMISE__ = fetch("/api/banners")
+        window.__KH_BANNER_PROMISE__ = fetch(apiBase + "/api/banners")
           .then(function (r) {
             return r.ok ? r.json() : null;
           })
