@@ -1791,9 +1791,7 @@ const Navbar: React.FC = () => {
                 <span className="text-base md:text-lg lg:text-xl font-extrabold tracking-tight bg-gradient-to-r from-orange-600 via-pink-600 to-purple-600 bg-clip-text text-transparent leading-none">
                   Kalashree Homz
                 </span>
-                <span className="text-[9px] font-semibold tracking-[0.15em] uppercase text-amber-800/60 mt-0.5">
-                  Artisanal Home &amp; Decor
-                </span>
+               
               </div>
             </Link>
 
