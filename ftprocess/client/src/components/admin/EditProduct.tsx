@@ -6,7 +6,7 @@ import { adminApi } from '../../api/adminApi';
 import type { Category } from '../../types';
 import { FiUpload, FiX, FiVideo, FiImage, FiPlus, FiTrash2, FiCheck } from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import { BASE_URL } from '../../api/apiClient';
+import apiClient, { BASE_URL } from '../../api/apiClient';
 
 const NAMED_COLORS: { name: string; hex: string }[] = [
   { name: 'Black', hex: '#000000' },
@@ -172,22 +172,36 @@ const EditProduct: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const [categoriesData, productsData] = await Promise.all([
+      const [categoriesData, singleProductRes] = await Promise.all([
         adminApi.getCategories(),
-        adminApi.getProducts(),
+        apiClient.get(`/products/${id}`).catch(() => null),
       ]);
-      const product = (productsData as any[]).find((p) => p._id === id);
+
+      let product: any =
+        singleProductRes?.data?.product ||
+        singleProductRes?.data?.data ||
+        singleProductRes?.data ||
+        null;
+
+      if (!product || !product._id) {
+        const productsData = await adminApi.getProducts();
+        product = (productsData as any[]).find((p) => p._id === id) || null;
+      }
 
       if (product) {
+        const defaultSelling = (product.sellingPrice ?? product.price ?? 0).toString();
+        const defaultMrp = (product.mrp ?? product.price ?? 0).toString();
+        const defaultStock = (product.stock ?? 0).toString();
+
         setFormData({
           name: product.name,
           brand: product.brand || 'KALASHREE HOMZ',
-          sellingPrice: (product.sellingPrice ?? product.price ?? 0).toString(),
-          mrp: (product.mrp ?? product.price ?? 0).toString(),
+          sellingPrice: defaultSelling,
+          mrp: defaultMrp,
           description: product.description || '',
           category: typeof product.category === 'object' ? product.category._id : product.category,
           subcategory: product.subcategory || '',
-          stock: (product.stock ?? 0).toString(),
+          stock: defaultStock,
           sizes: (product.sizes || []).join(','),
           returnPolicy: product.returnPolicy || '10 days Returnable',
           deliveryInfo: product.deliveryInfo || 'Free Delivery',
@@ -230,43 +244,61 @@ const EditProduct: React.FC = () => {
             mediaIndex: typeof cv.mediaIndex === 'number' ? cv.mediaIndex : -1,
           }));
 
-        setSizeVariants(
-          (product.sizeVariants || []).map((sv: any) => {
-            let indices: number[] = [];
-            if (Array.isArray(sv.mediaIndices) && sv.mediaIndices.length > 0) {
-              indices = sv.mediaIndices.filter(
-                (i: any) => typeof i === 'number' && i >= 0 && i < mediaItems.length
-              );
-            } else if (typeof sv.mediaIndex === 'number' && sv.mediaIndex >= 0) {
-              indices = [sv.mediaIndex];
-            } else if (sv.image) {
-              const target = getImageUrl(sv.image);
-              const found = mediaItems.findIndex((m) => m.url === target || m.thumbnail === target);
-              if (found >= 0) indices = [found];
-            }
+        const loadedVariants: SizeVariant[] = (product.sizeVariants || []).map((sv: any) => {
+          let indices: number[] = [];
+          if (Array.isArray(sv.mediaIndices) && sv.mediaIndices.length > 0) {
+            indices = sv.mediaIndices.filter(
+              (i: any) => typeof i === 'number' && i >= 0 && i < mediaItems.length
+            );
+          } else if (typeof sv.mediaIndex === 'number' && sv.mediaIndex >= 0) {
+            indices = [sv.mediaIndex];
+          } else if (sv.image) {
+            const target = getImageUrl(sv.image);
+            const found = mediaItems.findIndex((m) => m.url === target || m.thumbnail === target);
+            if (found >= 0) indices = [found];
+          }
 
-            const existingColors: VariantColor[] =
-              Array.isArray(sv.colors) && sv.colors.length > 0
-                ? sv.colors.map((c: any) => ({
-                    name: c.name || '',
-                    colorCode: c.colorCode || '#800000',
-                    mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
-                  }))
-                : fallbackColors;
+          const existingColors: VariantColor[] =
+            Array.isArray(sv.colors) && sv.colors.length > 0
+              ? sv.colors.map((c: any) => ({
+                  name: c.name || '',
+                  colorCode: c.colorCode || '#800000',
+                  mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+                }))
+              : fallbackColors;
 
-            return {
-              label: sv.label || '',
-              sellingPrice: String(sv.sellingPrice ?? ''),
-              mrp: String(sv.mrp ?? ''),
-              stock: String(sv.stock ?? 10),
-              mediaIndices: indices,
-              colors: existingColors,
+          return {
+            label: sv.label || '',
+            sellingPrice: String(sv.sellingPrice ?? defaultSelling),
+            mrp: String(sv.mrp ?? defaultMrp),
+            stock: String(sv.stock ?? 10),
+            mediaIndices: indices,
+            colors: existingColors,
+            newColorName: 'Maroon',
+            newColorCode: '#800000',
+            newColorMediaIndex: -1,
+          };
+        });
+
+        const existingLabels = new Set(loadedVariants.map((v) => v.label.toLowerCase()));
+        (product.sizes || []).forEach((sz: string) => {
+          const cleanLabel = String(sz || '').trim();
+          if (cleanLabel && !existingLabels.has(cleanLabel.toLowerCase())) {
+            loadedVariants.push({
+              label: cleanLabel,
+              sellingPrice: defaultSelling,
+              mrp: defaultMrp,
+              stock: defaultStock || '10',
+              mediaIndices: [],
+              colors: fallbackColors,
               newColorName: 'Maroon',
               newColorCode: '#800000',
               newColorMediaIndex: -1,
-            };
-          })
-        );
+            });
+          }
+        });
+
+        setSizeVariants(loadedVariants);
 
         setAboutThisItem(
           (product.aboutThisItem || []).map((h: any) => ({
@@ -483,7 +515,8 @@ const EditProduct: React.FC = () => {
           .map((i) => (i > index ? i - 1 : i)),
         colors: sv.colors.map((c) => ({
           ...c,
-          mediaIndex: c.mediaIndex === index ? -1 : c.mediaIndex > index ? c.mediaIndex - 1 : c.mediaIndex,
+          mediaIndex:
+            c.mediaIndex === index ? -1 : c.mediaIndex > index ? c.mediaIndex - 1 : c.mediaIndex,
         })),
       }))
     );
@@ -503,7 +536,11 @@ const EditProduct: React.FC = () => {
         colors: sv.colors.map((c) => ({
           ...c,
           mediaIndex:
-            c.mediaIndex === globalIdx ? -1 : c.mediaIndex > globalIdx ? c.mediaIndex - 1 : c.mediaIndex,
+            c.mediaIndex === globalIdx
+              ? -1
+              : c.mediaIndex > globalIdx
+                ? c.mediaIndex - 1
+                : c.mediaIndex,
         })),
       }))
     );
