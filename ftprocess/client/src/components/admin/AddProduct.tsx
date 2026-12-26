@@ -143,38 +143,36 @@ const AddProduct: React.FC = () => {
     setSizeVariants(updated);
   };
 
-  const setPhotoColor = (variantIdx: number, mediaIdx: number, hexColor: string) => {
+  // ✅ Photo ke neeche colour name type karne par automatic exact colour set hoga
+  const setPhotoColorByName = (variantIdx: number, mediaIdx: number, colorName: string) => {
     const updated = [...sizeVariants];
     const sv = updated[variantIdx];
     const existingColors = [...(sv.colors || [])];
     const foundIdx = existingColors.findIndex((c) => c.mediaIndex === mediaIdx);
 
-    if (foundIdx >= 0) {
-      existingColors[foundIdx] = {
-        ...existingColors[foundIdx],
-        name: hexColor,
-        colorCode: hexColor,
-        mediaIndex: mediaIdx,
+    if (!colorName.trim()) {
+      updated[variantIdx] = {
+        ...sv,
+        colors: existingColors.filter((c) => c.mediaIndex !== mediaIdx),
       };
     } else {
-      existingColors.push({
-        name: hexColor,
-        colorCode: hexColor,
-        mediaIndex: mediaIdx,
-      });
+      const hex = resolveAnyColorHex(colorName);
+      if (foundIdx >= 0) {
+        existingColors[foundIdx] = {
+          name: colorName,
+          colorCode: hex,
+          mediaIndex: mediaIdx,
+        };
+      } else {
+        existingColors.push({
+          name: colorName,
+          colorCode: hex,
+          mediaIndex: mediaIdx,
+        });
+      }
+      updated[variantIdx] = { ...sv, colors: existingColors };
     }
 
-    updated[variantIdx] = { ...sv, colors: existingColors };
-    setSizeVariants(updated);
-  };
-
-  const removePhotoColor = (variantIdx: number, mediaIdx: number) => {
-    const updated = [...sizeVariants];
-    const sv = updated[variantIdx];
-    updated[variantIdx] = {
-      ...sv,
-      colors: (sv.colors || []).filter((c) => c.mediaIndex !== mediaIdx),
-    };
     setSizeVariants(updated);
   };
 
@@ -296,18 +294,20 @@ const AddProduct: React.FC = () => {
         stock: Number(sv.stock) || 10,
         mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
         mediaIndices: sv.mediaIndices,
-        colors: (sv.colors || []).map((c) => ({
-          name: (c.name || c.colorCode || '').trim(),
-          colorCode: c.colorCode || resolveAnyColorHex(c.name),
-          mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
-        })),
+        colors: (sv.colors || [])
+          .filter((c) => c.name && c.name.trim())
+          .map((c) => ({
+            name: c.name.trim(),
+            colorCode: resolveAnyColorHex(c.name),
+            mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+          })),
       }));
 
     // Collect all unique colours for product cards
     const uniqueColorMap = new Map<string, { name: string; colorCode: string }>();
     cleanSizeVariants.forEach((sv) => {
       sv.colors.forEach((c) => {
-        const key = (c.colorCode || c.name).toLowerCase();
+        const key = c.name.toLowerCase();
         if (key && !uniqueColorMap.has(key)) {
           uniqueColorMap.set(key, { name: c.name, colorCode: c.colorCode });
         }
@@ -320,10 +320,9 @@ const AddProduct: React.FC = () => {
         .map((c) => c.trim())
         .filter(Boolean)
         .forEach((name) => {
-          const hex = resolveAnyColorHex(name);
-          const key = hex.toLowerCase();
+          const key = name.toLowerCase();
           if (!uniqueColorMap.has(key)) {
-            uniqueColorMap.set(key, { name, colorCode: hex });
+            uniqueColorMap.set(key, { name, colorCode: resolveAnyColorHex(name) });
           }
         });
     }
@@ -398,8 +397,7 @@ const AddProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Add New Product</h1>
             <p className="text-gray-500 mt-1">
-              Upload photos, add size variants, tick multiple images &amp; click the dot under any
-              photo to set its colour
+              Type colour name under any photo — exact colour dot appears automatically
             </p>
           </div>
 
@@ -598,7 +596,7 @@ const AddProduct: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Product Colour (Optional — e.g. Blue, Grey, Pista)
+                  Product Colour (Optional — e.g. Blue, Grey, Maroon)
                 </label>
                 <input
                   type="text"
@@ -611,16 +609,16 @@ const AddProduct: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. SIZE VARIANTS: SIZE -> IMAGES + COLOUR DOT UNDER EACH IMAGE */}
+            {/* 3. SIZE VARIANTS: SIZE -> IMAGES + COLOUR NAME FIELD UNDER EACH IMAGE */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
                 <div>
                   <h2 className="text-lg font-bold text-gray-800">
-                    3. Size Variants (Size → Photos → Colour Dot under Photo)
+                    3. Size Variants (Size → Photos → Colour Name under Photo)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Tick photos for each size, and click the circle dot under any photo to pick its
-                    colour
+                    Tick photos for each size &amp; type colour name under any photo (dot updates
+                    automatically)
                   </p>
                 </div>
                 <button
@@ -687,7 +685,7 @@ const AddProduct: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 2. SIZE KE NEECHE: MULTIPLE IMAGES + HAR IMAGE KE NEECHE COLOUR DOT */}
+                  {/* 2. SIZE KE NEECHE: MULTIPLE IMAGES + HAR IMAGE KE NEECHE COLOUR NAME FIELD */}
                   <div className="pt-2 border-t border-gray-200">
                     <p className="text-xs font-bold text-gray-700 mb-2">
                       Select Photos for {sv.label || 'this Size'} ({sv.mediaIndices.length}{' '}
@@ -704,12 +702,12 @@ const AddProduct: React.FC = () => {
                           const photoColor = (sv.colors || []).find((c) => c.mediaIndex === mIdx);
 
                           return (
-                            <div key={mIdx} className="flex flex-col items-center gap-1.5">
+                            <div key={mIdx} className="flex flex-col items-center gap-1.5 w-24">
                               {/* IMAGE */}
                               <button
                                 type="button"
                                 onClick={() => toggleVariantMedia(idx, mIdx)}
-                                className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition ${
+                                className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition ${
                                   isSelected
                                     ? 'border-orange-500 ring-2 ring-orange-300'
                                     : 'border-gray-200 opacity-75 hover:opacity-100'
@@ -738,37 +736,23 @@ const AddProduct: React.FC = () => {
                                 )}
                               </button>
 
-                              {/* IMAGE KE TURANT NEECHE COLOUR DOT */}
-                              <div className="flex items-center gap-1">
-                                <label
-                                  title={
-                                    photoColor
-                                      ? `Colour: ${photoColor.colorCode} (Click to change)`
-                                      : 'Click to pick colour dot'
-                                  }
-                                  className="relative w-5 h-5 rounded-full border-2 border-gray-300 cursor-pointer overflow-hidden shadow-xs hover:scale-110 transition"
-                                  style={{
-                                    backgroundColor: photoColor ? photoColor.colorCode : '#ffffff',
-                                  }}
-                                >
-                                  <input
-                                    type="color"
-                                    value={photoColor?.colorCode || '#0000FF'}
-                                    onChange={(e) => setPhotoColor(idx, mIdx, e.target.value)}
-                                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              {/* IMAGE KE TURANT NEECHE COLOUR NAME FIELD + LIVE DOT */}
+                              <div className="relative w-full flex items-center">
+                                {photoColor?.name?.trim() && (
+                                  <span
+                                    className="w-3 h-3 rounded-full border border-black/25 absolute left-1.5 pointer-events-none"
+                                    style={{ backgroundColor: photoColor.colorCode }}
                                   />
-                                </label>
-
-                                {photoColor && (
-                                  <button
-                                    type="button"
-                                    onClick={() => removePhotoColor(idx, mIdx)}
-                                    className="text-gray-400 hover:text-red-500 text-xs font-bold leading-none"
-                                    title="Remove colour"
-                                  >
-                                    ×
-                                  </button>
                                 )}
+                                <input
+                                  type="text"
+                                  placeholder="Color name"
+                                  value={photoColor?.name || ''}
+                                  onChange={(e) => setPhotoColorByName(idx, mIdx, e.target.value)}
+                                  className={`w-full py-1 pr-1.5 border border-gray-300 rounded text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-orange-500 ${
+                                    photoColor?.name?.trim() ? 'pl-5' : 'px-1.5'
+                                  }`}
+                                />
                               </div>
                             </div>
                           );
