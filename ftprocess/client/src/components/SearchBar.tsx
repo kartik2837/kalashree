@@ -129,7 +129,7 @@ const SearchBar: React.FC = () => {
           value={searchTerm}
           onFocus={ensureProductsLoaded}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search for furniture, home decor..."
+          placeholder="Search"
           aria-label="Search products"
           className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm bg-white shadow-sm"
         />
