@@ -11,6 +11,7 @@
     <link rel="dns-prefetch" href="https://twin-mintcream-snake-99.hostingersite.com" />
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
     <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
     <link rel="dns-prefetch" href="https://connect.facebook.net" />
 
     <!-- Direct 0ms LCP Hero Preload (Replace with your 1st hero banner URL) -->
@@ -170,20 +171,47 @@
           });
       })();
     </script>
+
+    <!-- Google Tag Manager / gtag DataLayer Init -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+    </script>
   </head>
 
   <body>
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-WQDKJ9MQ"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+      ></iframe>
+    </noscript>
+
     <div id="root"></div>
 
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- Meta Pixel Code (Deferred after load + idle/interaction) -->
+    <!-- Deferred Google Tag Manager + Meta Pixel (Loads after page load / first interaction) -->
     <script>
       (function () {
         var loaded = false;
-        function loadPixel() {
+        function loadTracking() {
           if (loaded) return;
           loaded = true;
+
+          // Load GTM-WQDKJ9MQ
+          window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+          var gtmScript = document.createElement("script");
+          gtmScript.async = true;
+          gtmScript.src = "https://www.googletagmanager.com/gtm.js?id=GTM-WQDKJ9MQ";
+          document.head.appendChild(gtmScript);
+
+          // Load Meta Pixel
           !function(f,b,e,v,n,t,s)
           {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
           n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -198,10 +226,10 @@
         }
 
         window.addEventListener("load", function () {
-          setTimeout(loadPixel, 3500);
+          setTimeout(loadTracking, 3500);
         });
         ["pointerdown", "keydown", "scroll"].forEach(function (evt) {
-          window.addEventListener(evt, loadPixel, { once: true, passive: true });
+          window.addEventListener(evt, loadTracking, { once: true, passive: true });
         });
       })();
     </script>
