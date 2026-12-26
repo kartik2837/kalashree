@@ -1,856 +1,3 @@
-
-
-// import React, { useState, useEffect } from 'react';
-// import { useNavigate } from 'react-router-dom';
-// import Sidebar from '../../components/admin/Sidebar';
-// import Header from '../../components/admin/Header';
-// import { adminApi } from '../../api/adminApi';
-// import type { Category } from '../../types';
-// import { FiUpload, FiX, FiVideo, FiImage, FiPlus, FiTrash2 } from 'react-icons/fi';
-// import toast from 'react-hot-toast';
-
-// interface SizeVariant {
-//   label: string;
-//   sellingPrice: string;
-//   mrp: string;
-//   stock: string;
-// }
-
-// interface ColorVariant {
-//   name: string;
-//   colorCode: string;
-//   sellingPrice: string;
-//   mrp: string;
-//   stock: string;
-// }
-
-// interface HighlightItem {
-//   heading: string;
-//   detail: string;
-// }
-
-// interface OfferItem {
-//   title: string;
-//   description: string;
-//   badge: string;
-// }
-
-// const AddProduct: React.FC = () => {
-//   const navigate = useNavigate();
-//   const [loading, setLoading] = useState(false);
-//   const [categories, setCategories] = useState<Category[]>([]);
-//   const [subcategories, setSubcategories] = useState<{ name: string; slug: string }[]>([]);
-
-//   const [formData, setFormData] = useState({
-//     name: '',
-//     brand: 'KALASHREE HOMZ',
-//     sellingPrice: '',
-//     mrp: '',
-//     description: '',
-//     category: '',
-//     subcategory: '',
-//     stock: '',
-//     sizes: '',
-//     returnPolicy: '10 days Returnable',
-//     deliveryInfo: 'Free Delivery',
-//     material: '',
-//     packContents: '',
-//     dimensions: '',
-//     careInstructions: '',
-//   });
-
-//   // Rich Variants, Highlights & Offers
-//   const [sizeVariants, setSizeVariants] = useState<SizeVariant[]>([]);
-//   const [colorVariants, setColorVariants] = useState<ColorVariant[]>([]);
-//   const [aboutThisItem, setAboutThisItem] = useState<HighlightItem[]>([
-//     { heading: 'Package Contents', detail: '' },
-//   ]);
-//   const [offers, setOffers] = useState<OfferItem[]>([
-//     { title: 'Bank Offer', description: 'Upto ₹1,000.00 discount on select Credit & Debit Cards', badge: 'Bank Offer' },
-//   ]);
-
-//   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-//   const [mediaPreviews, setMediaPreviews] = useState<{ url: string; type: string }[]>([]);
-
-//   useEffect(() => {
-//     fetchCategories();
-//   }, []);
-
-//   const fetchCategories = async () => {
-//     try {
-//       const data = await adminApi.getCategories();
-//       setCategories(data.filter(c => c.isActive));
-//     } catch {
-//       toast.error('Failed to fetch categories');
-//     }
-//   };
-
-//   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-//     setFormData({ ...formData, [e.target.name]: e.target.value });
-//   };
-
-//   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-//     const categoryId = e.target.value;
-//     setFormData({ ...formData, category: categoryId, subcategory: '' });
-//     const selectedCat = categories.find(c => c._id === categoryId);
-//     if (selectedCat && 'subcategories' in selectedCat) {
-//       setSubcategories((selectedCat as any).subcategories || []);
-//     } else {
-//       setSubcategories([]);
-//     }
-//   };
-
-//   // Size Variant Helpers
-//   const addSizeVariant = () => {
-//     setSizeVariants([
-//       ...sizeVariants,
-//       { label: '', sellingPrice: formData.sellingPrice || '', mrp: formData.mrp || '', stock: formData.stock || '10' },
-//     ]);
-//   };
-//   const updateSizeVariant = (idx: number, field: keyof SizeVariant, value: string) => {
-//     const updated = [...sizeVariants];
-//     updated[idx][field] = value;
-//     setSizeVariants(updated);
-//   };
-//   const removeSizeVariant = (idx: number) => {
-//     setSizeVariants(sizeVariants.filter((_, i) => i !== idx));
-//   };
-
-//   // Color Variant Helpers
-//   const addColorVariant = () => {
-//     setColorVariants([
-//       ...colorVariants,
-//       { name: '', colorCode: '#800000', sellingPrice: formData.sellingPrice || '', mrp: formData.mrp || '', stock: formData.stock || '10' },
-//     ]);
-//   };
-//   const updateColorVariant = (idx: number, field: keyof ColorVariant, value: string) => {
-//     const updated = [...colorVariants];
-//     updated[idx][field] = value;
-//     setColorVariants(updated);
-//   };
-//   const removeColorVariant = (idx: number) => {
-//     setColorVariants(colorVariants.filter((_, i) => i !== idx));
-//   };
-
-//   // About This Item Helpers
-//   const addHighlight = () => {
-//     setAboutThisItem([...aboutThisItem, { heading: '', detail: '' }]);
-//   };
-//   const updateHighlight = (idx: number, field: keyof HighlightItem, value: string) => {
-//     const updated = [...aboutThisItem];
-//     updated[idx][field] = value;
-//     setAboutThisItem(updated);
-//   };
-//   const removeHighlight = (idx: number) => {
-//     setAboutThisItem(aboutThisItem.filter((_, i) => i !== idx));
-//   };
-
-//   // Offer Helpers
-//   const addOffer = () => {
-//     setOffers([...offers, { title: '', description: '', badge: 'Offer' }]);
-//   };
-//   const updateOffer = (idx: number, field: keyof OfferItem, value: string) => {
-//     const updated = [...offers];
-//     updated[idx][field] = value;
-//     setOffers(updated);
-//   };
-//   const removeOffer = (idx: number) => {
-//     setOffers(offers.filter((_, i) => i !== idx));
-//   };
-
-//   const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-//     const files = Array.from(e.target.files || []);
-//     if (files.length + mediaFiles.length > 20) {
-//       toast.error('Maximum 20 media files allowed');
-//       return;
-//     }
-
-//     const validFiles: File[] = [];
-//     const validPreviews: { url: string; type: string }[] = [];
-
-//     for (const file of files) {
-//       const isImage = file.type.startsWith('image/');
-//       const isVideo = file.type.startsWith('video/');
-//       if (!isImage && !isVideo) {
-//         toast.error(`${file.name} is not an image or video`);
-//         continue;
-//       }
-//       if (file.size > 50 * 1024 * 1024) {
-//         toast.error(`${file.name} exceeds 50MB limit`);
-//         continue;
-//       }
-//       validFiles.push(file);
-//       validPreviews.push({
-//         url: URL.createObjectURL(file),
-//         type: isVideo ? 'video' : 'image',
-//       });
-//     }
-
-//     if (validFiles.length > 0) {
-//       setMediaFiles([...mediaFiles, ...validFiles]);
-//       setMediaPreviews([...mediaPreviews, ...validPreviews]);
-//     }
-//     e.target.value = '';
-//   };
-
-//   const removeMedia = (index: number) => {
-//     URL.revokeObjectURL(mediaPreviews[index].url);
-//     setMediaFiles(mediaFiles.filter((_, i) => i !== index));
-//     setMediaPreviews(mediaPreviews.filter((_, i) => i !== index));
-//   };
-
-//   const handleSubmit = async (e: React.FormEvent) => {
-//     e.preventDefault();
-
-//     if (!formData.name) return toast.error('Please enter product name');
-//     if (!formData.sellingPrice || parseFloat(formData.sellingPrice) <= 0) {
-//       return toast.error('Please enter a valid selling price');
-//     }
-//     if (!formData.mrp || parseFloat(formData.mrp) <= 0) {
-//       return toast.error('Please enter a valid MRP');
-//     }
-//     if (parseFloat(formData.sellingPrice) > parseFloat(formData.mrp)) {
-//       return toast.error('Selling price cannot be greater than MRP');
-//     }
-//     if (!formData.category) return toast.error('Please select a category');
-//     if (mediaFiles.length === 0) return toast.error('Please upload at least one image or video');
-
-//     setLoading(true);
-
-//     const submitFormData = new FormData();
-//     submitFormData.append('name', formData.name);
-//     submitFormData.append('brand', formData.brand || 'KALASHREE HOMZ');
-//     submitFormData.append('sellingPrice', formData.sellingPrice);
-//     submitFormData.append('mrp', formData.mrp);
-//     submitFormData.append('description', formData.description);
-//     submitFormData.append('category', formData.category);
-//     submitFormData.append('subcategory', formData.subcategory);
-//     submitFormData.append('stock', formData.stock);
-//     submitFormData.append('returnPolicy', formData.returnPolicy);
-//     submitFormData.append('deliveryInfo', formData.deliveryInfo);
-
-//     // Clean Size Variants
-//     const cleanSizeVariants = sizeVariants
-//       .filter(sv => sv.label.trim())
-//       .map(sv => ({
-//         label: sv.label.trim(),
-//         sellingPrice: Number(sv.sellingPrice) || Number(formData.sellingPrice),
-//         mrp: Number(sv.mrp) || Number(formData.mrp),
-//         stock: Number(sv.stock) || 10,
-//       }));
-
-//     // Merge sizeVariants labels into simple sizes array for backward compatibility
-//     const manualSizes = formData.sizes.split(',').map(s => s.trim()).filter(Boolean);
-//     const allSizeLabels = Array.from(
-//       new Set([...cleanSizeVariants.map(sv => sv.label), ...manualSizes])
-//     );
-
-//     // Clean Color Variants
-//     const cleanColorVariants = colorVariants
-//       .filter(cv => cv.name.trim())
-//       .map(cv => ({
-//         name: cv.name.trim(),
-//         colorCode: cv.colorCode || '#800000',
-//         sellingPrice: Number(cv.sellingPrice) || Number(formData.sellingPrice),
-//         mrp: Number(cv.mrp) || Number(formData.mrp),
-//         stock: Number(cv.stock) || 10,
-//       }));
-
-//     // Clean About This Item bullets
-//     const cleanHighlights = aboutThisItem.filter(h => h.detail.trim());
-
-//     // Clean Offers
-//     const cleanOffers = offers.filter(o => o.title.trim() && o.description.trim());
-
-//     // Specifications object
-//     const specifications = {
-//       material: formData.material.trim(),
-//       packContents: formData.packContents.trim(),
-//       dimensions: formData.dimensions.trim(),
-//       careInstructions: formData.careInstructions.trim(),
-//     };
-
-//     submitFormData.append('sizes', JSON.stringify(allSizeLabels));
-//     submitFormData.append('sizeVariants', JSON.stringify(cleanSizeVariants));
-//     submitFormData.append('colorVariants', JSON.stringify(cleanColorVariants));
-//     submitFormData.append('aboutThisItem', JSON.stringify(cleanHighlights));
-//     submitFormData.append('offers', JSON.stringify(cleanOffers));
-//     submitFormData.append('specifications', JSON.stringify(specifications));
-
-//     mediaFiles.forEach(file => {
-//       submitFormData.append('media', file);
-//     });
-
-//     try {
-//       await adminApi.createProduct(submitFormData);
-//       toast.success('Product created successfully');
-//       navigate('/admin/products');
-//     } catch (error: any) {
-//       toast.error(error.response?.data?.message || 'Failed to create product');
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   return (
-//     <div className="flex">
-//       <Sidebar />
-//       <div className="flex-1 ml-64">
-//         <Header />
-//         <div className="p-6 bg-gray-50 min-h-screen">
-//           <div className="mb-6">
-//             <h1 className="text-2xl font-bold text-gray-800">Add New Product</h1>
-//             <p className="text-gray-500 mt-1">Create a complete product listing with sizes, colours, offers & highlights</p>
-//           </div>
-
-//           <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 max-w-4xl space-y-8">
-            
-//             {/* 1. BASIC DETAILS */}
-//             <div className="space-y-4">
-//               <h2 className="text-lg font-bold text-gray-800 border-b pb-2">1. Basic Product Information</h2>
-              
-//               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-//                 <div className="md:col-span-2">
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Product Title *</label>
-//                   <input
-//                     type="text"
-//                     name="name"
-//                     required
-//                     value={formData.name}
-//                     onChange={handleChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                     placeholder="e.g. Polyester Knitting Curtains for Door Window (Pack of 2, 7 ft)"
-//                   />
-//                 </div>
-
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Brand Name</label>
-//                   <input
-//                     type="text"
-//                     name="brand"
-//                     value={formData.brand}
-//                     onChange={handleChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                     placeholder="KALASHREE HOMZ"
-//                   />
-//                 </div>
-//               </div>
-
-//               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Default Selling Price (₹) *</label>
-//                   <input
-//                     type="number"
-//                     name="sellingPrice"
-//                     required
-//                     value={formData.sellingPrice}
-//                     onChange={handleChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                     placeholder="549"
-//                     min="0"
-//                     step="0.01"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Default MRP (₹) *</label>
-//                   <input
-//                     type="number"
-//                     name="mrp"
-//                     required
-//                     value={formData.mrp}
-//                     onChange={handleChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                     placeholder="1299"
-//                     min="0"
-//                     step="0.01"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Total Stock *</label>
-//                   <input
-//                     type="number"
-//                     name="stock"
-//                     required
-//                     value={formData.stock}
-//                     onChange={handleChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                     placeholder="50"
-//                     min="0"
-//                   />
-//                 </div>
-//               </div>
-
-//               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Category *</label>
-//                   <select
-//                     name="category"
-//                     required
-//                     value={formData.category}
-//                     onChange={handleCategoryChange}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                   >
-//                     <option value="">Select category</option>
-//                     {categories.map(category => (
-//                       <option key={category._id} value={category._id}>{category.name}</option>
-//                     ))}
-//                   </select>
-//                 </div>
-
-//                 <div>
-//                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Subcategory (Optional)</label>
-//                   <select
-//                     name="subcategory"
-//                     value={formData.subcategory}
-//                     onChange={handleChange}
-//                     disabled={!formData.category}
-//                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-gray-100"
-//                   >
-//                     <option value="">Select subcategory</option>
-//                     {subcategories.map((sub) => (
-//                       <option key={sub.slug} value={sub.name}>{sub.name}</option>
-//                     ))}
-//                   </select>
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* 2. SIZE VARIANTS WITH INDIVIDUAL PRICES */}
-//             <div className="space-y-4">
-//               <div className="flex items-center justify-between border-b pb-2">
-//                 <div>
-//                   <h2 className="text-lg font-bold text-gray-800">2. Size Variants & Pricing</h2>
-//                   <p className="text-xs text-gray-500">Add sizes (e.g. 5 feet, 7 feet, 9 feet) with their own selling price & MRP</p>
-//                 </div>
-//                 <button
-//                   type="button"
-//                   onClick={addSizeVariant}
-//                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-lg text-xs font-bold"
-//                 >
-//                   <FiPlus /> Add Size Variant
-//                 </button>
-//               </div>
-
-//               {sizeVariants.map((sv, idx) => (
-//                 <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-gray-50 p-3 rounded-lg">
-//                   <div className="col-span-4">
-//                     <input
-//                       type="text"
-//                       placeholder="Size (e.g. 7 feet)"
-//                       value={sv.label}
-//                       onChange={(e) => updateSizeVariant(idx, 'label', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-3">
-//                     <input
-//                       type="number"
-//                       placeholder="Price ₹"
-//                       value={sv.sellingPrice}
-//                       onChange={(e) => updateSizeVariant(idx, 'sellingPrice', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-3">
-//                     <input
-//                       type="number"
-//                       placeholder="MRP ₹"
-//                       value={sv.mrp}
-//                       onChange={(e) => updateSizeVariant(idx, 'mrp', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-1">
-//                     <input
-//                       type="number"
-//                       placeholder="Qty"
-//                       value={sv.stock}
-//                       onChange={(e) => updateSizeVariant(idx, 'stock', e.target.value)}
-//                       className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-1 text-right">
-//                     <button
-//                       type="button"
-//                       onClick={() => removeSizeVariant(idx)}
-//                       className="p-1.5 text-red-500 hover:bg-red-50 rounded"
-//                     >
-//                       <FiTrash2 />
-//                     </button>
-//                   </div>
-//                 </div>
-//               ))}
-
-//               <div>
-//                 <label className="block text-xs font-medium text-gray-500 mb-1">
-//                   Or quick comma-separated sizes (if all share same price)
-//                 </label>
-//                 <input
-//                   type="text"
-//                   name="sizes"
-//                   value={formData.sizes}
-//                   onChange={handleChange}
-//                   placeholder="e.g. 5 feet, 7 feet, 9 feet"
-//                   className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
-//                 />
-//               </div>
-//             </div>
-
-//             {/* 3. COLOUR VARIANTS WITH INDIVIDUAL PRICES */}
-//             <div className="space-y-4">
-//               <div className="flex items-center justify-between border-b pb-2">
-//                 <div>
-//                   <h2 className="text-lg font-bold text-gray-800">3. Colour Variants & Pricing</h2>
-//                   <p className="text-xs text-gray-500">Add colours (e.g. LC-PLAIN-MAROON, NAVY-BLUE) with color swatch & price</p>
-//                 </div>
-//                 <button
-//                   type="button"
-//                   onClick={addColorVariant}
-//                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-lg text-xs font-bold"
-//                 >
-//                   <FiPlus /> Add Colour
-//                 </button>
-//               </div>
-
-//               {colorVariants.map((cv, idx) => (
-//                 <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-gray-50 p-3 rounded-lg">
-//                   <div className="col-span-1">
-//                     <input
-//                       type="color"
-//                       value={cv.colorCode}
-//                       onChange={(e) => updateColorVariant(idx, 'colorCode', e.target.value)}
-//                       className="w-9 h-9 p-0.5 border border-gray-300 rounded cursor-pointer"
-//                       title="Pick colour swatch"
-//                     />
-//                   </div>
-//                   <div className="col-span-4">
-//                     <input
-//                       type="text"
-//                       placeholder="Colour Name (e.g. LC-PLAIN-MAROON)"
-//                       value={cv.name}
-//                       onChange={(e) => updateColorVariant(idx, 'name', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-3">
-//                     <input
-//                       type="number"
-//                       placeholder="Price ₹"
-//                       value={cv.sellingPrice}
-//                       onChange={(e) => updateColorVariant(idx, 'sellingPrice', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-3">
-//                     <input
-//                       type="number"
-//                       placeholder="MRP ₹"
-//                       value={cv.mrp}
-//                       onChange={(e) => updateColorVariant(idx, 'mrp', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-1 text-right">
-//                     <button
-//                       type="button"
-//                       onClick={() => removeColorVariant(idx)}
-//                       className="p-1.5 text-red-500 hover:bg-red-50 rounded"
-//                     >
-//                       <FiTrash2 />
-//                     </button>
-//                   </div>
-//                 </div>
-//               ))}
-//             </div>
-
-//             {/* 4. ABOUT THIS ITEM (TOP HIGHLIGHTS BULLET POINTS) */}
-//             <div className="space-y-4">
-//               <div className="flex items-center justify-between border-b pb-2">
-//                 <div>
-//                   <h2 className="text-lg font-bold text-gray-800">4. About This Item (Bullet Highlights)</h2>
-//                   <p className="text-xs text-gray-500">Shown as Amazon-style bullet highlights (e.g. Package Contents, Fabric, Easy Care)</p>
-//                 </div>
-//                 <button
-//                   type="button"
-//                   onClick={addHighlight}
-//                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-lg text-xs font-bold"
-//                 >
-//                   <FiPlus /> Add Bullet Point
-//                 </button>
-//               </div>
-
-//               {aboutThisItem.map((item, idx) => (
-//                 <div key={idx} className="grid grid-cols-12 gap-2 items-start bg-gray-50 p-3 rounded-lg">
-//                   <div className="col-span-4">
-//                     <input
-//                       type="text"
-//                       placeholder="Heading (e.g. Package Contents)"
-//                       value={item.heading}
-//                       onChange={(e) => updateHighlight(idx, 'heading', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm font-medium"
-//                     />
-//                   </div>
-//                   <div className="col-span-7">
-//                     <input
-//                       type="text"
-//                       placeholder="Detail (e.g. 2pc Door Window Curtains)"
-//                       value={item.detail}
-//                       onChange={(e) => updateHighlight(idx, 'detail', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-1 text-right">
-//                     <button
-//                       type="button"
-//                       onClick={() => removeHighlight(idx)}
-//                       className="p-1.5 text-red-500 hover:bg-red-50 rounded"
-//                     >
-//                       <FiTrash2 />
-//                     </button>
-//                   </div>
-//                 </div>
-//               ))}
-//             </div>
-
-//             {/* 5. OFFERS & RETURN / DELIVERY POLICY */}
-//             <div className="space-y-4">
-//               <div className="flex items-center justify-between border-b pb-2">
-//                 <div>
-//                   <h2 className="text-lg font-bold text-gray-800">5. Offers, Delivery & Specifications</h2>
-//                 </div>
-//                 <button
-//                   type="button"
-//                   onClick={addOffer}
-//                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded-lg text-xs font-bold"
-//                 >
-//                   <FiPlus /> Add Offer
-//                 </button>
-//               </div>
-
-//               {offers.map((offer, idx) => (
-//                 <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-orange-50/40 p-3 rounded-lg">
-//                   <div className="col-span-3">
-//                     <input
-//                       type="text"
-//                       placeholder="Offer Title (e.g. Cashback)"
-//                       value={offer.title}
-//                       onChange={(e) => updateOffer(idx, 'title', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-8">
-//                     <input
-//                       type="text"
-//                       placeholder="Offer Description"
-//                       value={offer.description}
-//                       onChange={(e) => updateOffer(idx, 'description', e.target.value)}
-//                       className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
-//                     />
-//                   </div>
-//                   <div className="col-span-1 text-right">
-//                     <button
-//                       type="button"
-//                       onClick={() => removeOffer(idx)}
-//                       className="p-1.5 text-red-500 hover:bg-red-50 rounded"
-//                     >
-//                       <FiTrash2 />
-//                     </button>
-//                   </div>
-//                 </div>
-//               ))}
-
-//               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-2">
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Return Policy</label>
-//                   <input
-//                     type="text"
-//                     name="returnPolicy"
-//                     value={formData.returnPolicy}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="10 days Returnable"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Delivery Info</label>
-//                   <input
-//                     type="text"
-//                     name="deliveryInfo"
-//                     value={formData.deliveryInfo}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="Free Delivery"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Material / Fabric</label>
-//                   <input
-//                     type="text"
-//                     name="material"
-//                     value={formData.material}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="Polyester Knitting"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Package Contents</label>
-//                   <input
-//                     type="text"
-//                     name="packContents"
-//                     value={formData.packContents}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="2pc Door Window Curtains"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Dimensions</label>
-//                   <input
-//                     type="text"
-//                     name="dimensions"
-//                     value={formData.dimensions}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="4 ft x 7 ft"
-//                   />
-//                 </div>
-//                 <div>
-//                   <label className="block text-xs font-medium text-gray-700 mb-1">Care Instructions</label>
-//                   <input
-//                     type="text"
-//                     name="careInstructions"
-//                     value={formData.careInstructions}
-//                     onChange={handleChange}
-//                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-//                     placeholder="Machine washable in cold water"
-//                   />
-//                 </div>
-//               </div>
-//             </div>
-
-//             {/* 6. FULL DESCRIPTION & MEDIA */}
-//             <div className="space-y-4">
-//               <h2 className="text-lg font-bold text-gray-800 border-b pb-2">6. Description & Product Media</h2>
-              
-//               <div>
-//                 <label className="block text-sm font-medium text-gray-700 mb-1.5">Detailed Description *</label>
-//                 <textarea
-//                   name="description"
-//                   required
-//                   rows={4}
-//                   value={formData.description}
-//                   onChange={handleChange}
-//                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-//                   placeholder="Enter full product description"
-//                 />
-//               </div>
-
-//               <div>
-//                 <label className="block text-sm font-medium text-gray-700 mb-2">
-//                   Product Media (Images & Videos) * (Max 20)
-//                 </label>
-
-//                 {mediaPreviews.length > 0 && (
-//                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
-//                     {mediaPreviews.map((item, index) => (
-//                       <div key={index} className="relative group bg-gray-100 rounded-lg overflow-hidden aspect-square">
-//                         {item.type === 'video' ? (
-//                           <video src={item.url} className="w-full h-full object-cover" muted />
-//                         ) : (
-//                           <img src={item.url} alt={`Preview ${index}`} className="w-full h-full object-cover" />
-//                         )}
-//                         <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-//                           {item.type === 'video' ? <FiVideo size={12} /> : <FiImage size={12} />}
-//                           {item.type}
-//                         </div>
-//                         <button
-//                           type="button"
-//                           onClick={() => removeMedia(index)}
-//                           className="absolute top-1.5 right-1.5 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition shadow-md"
-//                         >
-//                           <FiX className="w-3 h-3" />
-//                         </button>
-//                       </div>
-//                     ))}
-//                   </div>
-//                 )}
-
-//                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-//                   <input
-//                     type="file"
-//                     accept="image/*,video/*"
-//                     multiple
-//                     onChange={handleMediaChange}
-//                     className="hidden"
-//                     id="mediaUpload"
-//                   />
-//                   <label
-//                     htmlFor="mediaUpload"
-//                     className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
-//                   >
-//                     <FiUpload />
-//                     Upload Images & Videos
-//                   </label>
-//                   <p className="text-xs text-gray-500 mt-2">
-//                     JPG, PNG, WEBP, MP4, MOV, WEBM (Max 50MB each) • {mediaFiles.length}/20 selected
-//                   </p>
-//                 </div>
-//               </div>
-//             </div>
-
-//             <div className="flex gap-3 pt-4 border-t">
-//               <button
-//                 type="submit"
-//                 disabled={loading}
-//                 className="bg-gradient-to-r from-orange-500 to-orange-600 text-white px-8 py-2.5 rounded-lg font-semibold hover:from-orange-600 hover:to-orange-700 transition disabled:opacity-50"
-//               >
-//                 {loading ? 'Creating...' : 'Create Product'}
-//               </button>
-//               <button
-//                 type="button"
-//                 onClick={() => navigate('/admin/products')}
-//                 className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition"
-//               >
-//                 Cancel
-//               </button>
-//             </div>
-//           </form>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default AddProduct;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/admin/Sidebar';
@@ -860,9 +7,83 @@ import type { Category } from '../../types';
 import { FiUpload, FiX, FiVideo, FiImage, FiPlus, FiTrash2, FiCheck } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
+const NAMED_COLORS: { name: string; hex: string }[] = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'Charcoal', hex: '#36454F' },
+  { name: 'Dark Grey', hex: '#555555' },
+  { name: 'Grey', hex: '#808080' },
+  { name: 'Silver', hex: '#C0C0C0' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Ivory', hex: '#FFFFF0' },
+  { name: 'Cream', hex: '#FFFDD0' },
+  { name: 'Beige', hex: '#F5F5DC' },
+  { name: 'Khaki', hex: '#C3B091' },
+  { name: 'Tan', hex: '#D2B48C' },
+  { name: 'Brown', hex: '#8B4513' },
+  { name: 'Chocolate', hex: '#4B2E1E' },
+  { name: 'Maroon', hex: '#800000' },
+  { name: 'Burgundy', hex: '#660033' },
+  { name: 'Wine', hex: '#722F37' },
+  { name: 'Red', hex: '#FF0000' },
+  { name: 'Crimson', hex: '#DC143C' },
+  { name: 'Coral', hex: '#FF7F50' },
+  { name: 'Rust', hex: '#B7410E' },
+  { name: 'Orange', hex: '#FFA500' },
+  { name: 'Peach', hex: '#FFDAB9' },
+  { name: 'Gold', hex: '#FFD700' },
+  { name: 'Mustard', hex: '#E1AD01' },
+  { name: 'Yellow', hex: '#FFFF00' },
+  { name: 'Olive', hex: '#808000' },
+  { name: 'Lime', hex: '#32CD32' },
+  { name: 'Green', hex: '#008000' },
+  { name: 'Forest Green', hex: '#228B22' },
+  { name: 'Emerald', hex: '#046307' },
+  { name: 'Mint', hex: '#98FF98' },
+  { name: 'Teal', hex: '#008080' },
+  { name: 'Turquoise', hex: '#40E0D0' },
+  { name: 'Cyan', hex: '#00FFFF' },
+  { name: 'Sky Blue', hex: '#87CEEB' },
+  { name: 'Blue', hex: '#0000FF' },
+  { name: 'Royal Blue', hex: '#4169E1' },
+  { name: 'Navy Blue', hex: '#000080' },
+  { name: 'Indigo', hex: '#4B0082' },
+  { name: 'Purple', hex: '#800080' },
+  { name: 'Violet', hex: '#8A2BE2' },
+  { name: 'Lavender', hex: '#E6E6FA' },
+  { name: 'Magenta', hex: '#FF00FF' },
+  { name: 'Pink', hex: '#FFC0CB' },
+  { name: 'Hot Pink', hex: '#FF69B4' },
+  { name: 'Rose', hex: '#FF007F' },
+];
+
+function getColorNameFromHex(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return 'Custom';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+
+  let closest = NAMED_COLORS[0].name;
+  let minDist = Infinity;
+
+  for (const c of NAMED_COLORS) {
+    const ch = c.hex.replace('#', '');
+    const cr = parseInt(ch.slice(0, 2), 16);
+    const cg = parseInt(ch.slice(2, 4), 16);
+    const cb = parseInt(ch.slice(4, 6), 16);
+    const dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+    if (dist < minDist) {
+      minDist = dist;
+      closest = c.name;
+    }
+  }
+  return closest;
+}
+
 interface VariantColor {
   name: string;
   colorCode: string;
+  mediaIndex: number;
 }
 
 interface SizeVariant {
@@ -874,6 +95,7 @@ interface SizeVariant {
   colors: VariantColor[];
   newColorName: string;
   newColorCode: string;
+  newColorMediaIndex: number;
 }
 
 interface HighlightItem {
@@ -958,7 +180,6 @@ const AddProduct: React.FC = () => {
     }
   };
 
-  // Size Variant Helpers
   const addSizeVariant = () => {
     setSizeVariants([
       ...sizeVariants,
@@ -969,8 +190,9 @@ const AddProduct: React.FC = () => {
         stock: formData.stock || '10',
         mediaIndices: [],
         colors: [],
-        newColorName: '',
+        newColorName: 'Maroon',
         newColorCode: '#800000',
+        newColorMediaIndex: -1,
       },
     ]);
   };
@@ -998,18 +220,33 @@ const AddProduct: React.FC = () => {
     setSizeVariants(updated);
   };
 
+  const handleColorPickerChange = (variantIdx: number, hex: string) => {
+    const autoName = getColorNameFromHex(hex);
+    const updated = [...sizeVariants];
+    updated[variantIdx] = {
+      ...updated[variantIdx],
+      newColorCode: hex,
+      newColorName: autoName,
+    };
+    setSizeVariants(updated);
+  };
+
   const addColorToSizeVariant = (variantIdx: number) => {
     const target = sizeVariants[variantIdx];
-    const cleanName = target.newColorName.trim();
-    if (!cleanName) {
-      toast.error('Please enter colour name');
-      return;
-    }
+    const cleanName = target.newColorName.trim() || getColorNameFromHex(target.newColorCode);
     const updated = [...sizeVariants];
     updated[variantIdx] = {
       ...target,
-      colors: [...target.colors, { name: cleanName, colorCode: target.newColorCode || '#800000' }],
+      colors: [
+        ...target.colors,
+        {
+          name: cleanName,
+          colorCode: target.newColorCode || '#800000',
+          mediaIndex: target.newColorMediaIndex,
+        },
+      ],
       newColorName: '',
+      newColorMediaIndex: -1,
     };
     setSizeVariants(updated);
   };
@@ -1027,7 +264,6 @@ const AddProduct: React.FC = () => {
     setSizeVariants(sizeVariants.filter((_, i) => i !== idx));
   };
 
-  // About This Item Helpers
   const addHighlight = () => {
     setAboutThisItem([...aboutThisItem, { heading: '', detail: '' }]);
   };
@@ -1040,7 +276,6 @@ const AddProduct: React.FC = () => {
     setAboutThisItem(aboutThisItem.filter((_, i) => i !== idx));
   };
 
-  // Offer Helpers
   const addOffer = () => {
     setOffers([...offers, { title: '', description: '', badge: 'Offer' }]);
   };
@@ -1099,6 +334,10 @@ const AddProduct: React.FC = () => {
         mediaIndices: sv.mediaIndices
           .filter((i) => i !== index)
           .map((i) => (i > index ? i - 1 : i)),
+        colors: sv.colors.map((c) => ({
+          ...c,
+          mediaIndex: c.mediaIndex === index ? -1 : c.mediaIndex > index ? c.mediaIndex - 1 : c.mediaIndex,
+        })),
       }))
     );
   };
@@ -1142,7 +381,13 @@ const AddProduct: React.FC = () => {
         stock: Number(sv.stock) || 10,
         mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
         mediaIndices: sv.mediaIndices,
-        colors: sv.colors.filter((c) => c.name.trim()),
+        colors: sv.colors
+          .filter((c) => c.name.trim())
+          .map((c) => ({
+            name: c.name.trim(),
+            colorCode: c.colorCode || '#800000',
+            mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+          })),
       }));
 
     const manualSizes = formData.sizes
@@ -1194,7 +439,8 @@ const AddProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Add New Product</h1>
             <p className="text-gray-500 mt-1">
-              Upload photos first, then link multiple photos &amp; multi-colours to each size
+              Upload photos first, then link multiple photos &amp; multi-colours (auto name + photo
+              switch) to each size
             </p>
           </div>
 
@@ -1400,8 +646,8 @@ const AddProduct: React.FC = () => {
                     3. Size Variants (Price + Multiple Photos + Multi-Colour)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    For each size (e.g. 5 feet, 7 feet), select multiple photos &amp; add multiple
-                    colours side-by-side
+                    For each size, select multiple photos &amp; add colours (colour name fills
+                    automatically &amp; links to photo)
                   </p>
                 </div>
                 <button
@@ -1418,7 +664,6 @@ const AddProduct: React.FC = () => {
                   key={idx}
                   className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-4"
                 >
-                  {/* Top Row: Size, Price, MRP, Stock, Delete */}
                   <div className="grid grid-cols-12 gap-2 items-center">
                     <div className="col-span-4">
                       <input
@@ -1519,22 +764,22 @@ const AddProduct: React.FC = () => {
                       )}
                     </div>
 
-                    {/* RIGHT: Multi-Color Selector */}
+                    {/* RIGHT: Multi-Color Selector (Auto Name + Photo Link) */}
                     <div>
                       <p className="text-xs font-bold text-gray-700 mb-2">
                         Multi-Colours for this Size ({sv.colors.length} added)
                       </p>
-                      <div className="flex items-center gap-2 mb-2">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
                         <input
                           type="color"
                           value={sv.newColorCode}
-                          onChange={(e) => updateSizeVariant(idx, 'newColorCode', e.target.value)}
+                          onChange={(e) => handleColorPickerChange(idx, e.target.value)}
                           className="w-9 h-9 p-0.5 border border-gray-300 rounded cursor-pointer bg-white flex-shrink-0"
-                          title="Pick colour"
+                          title="Pick colour (Name fills automatically)"
                         />
                         <input
                           type="text"
-                          placeholder="Colour name (e.g. Maroon)"
+                          placeholder="Colour name (auto-filled)"
                           value={sv.newColorName}
                           onChange={(e) => updateSizeVariant(idx, 'newColorName', e.target.value)}
                           onKeyDown={(e) => {
@@ -1543,8 +788,23 @@ const AddProduct: React.FC = () => {
                               addColorToSizeVariant(idx);
                             }
                           }}
-                          className="flex-1 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
+                          className="flex-1 min-w-[110px] px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
                         />
+                        <select
+                          value={sv.newColorMediaIndex}
+                          onChange={(e) =>
+                            updateSizeVariant(idx, 'newColorMediaIndex', Number(e.target.value))
+                          }
+                          className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
+                          title="Link photo to this colour"
+                        >
+                          <option value={-1}>Photo (Auto)</option>
+                          {mediaPreviews.map((_, mIdx) => (
+                            <option key={mIdx} value={mIdx}>
+                              Photo #{mIdx + 1}
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
                           onClick={() => addColorToSizeVariant(idx)}
@@ -1566,6 +826,11 @@ const AddProduct: React.FC = () => {
                                 style={{ backgroundColor: c.colorCode }}
                               />
                               <span>{c.name}</span>
+                              {typeof c.mediaIndex === 'number' && c.mediaIndex >= 0 && (
+                                <span className="text-[10px] text-orange-600 font-bold">
+                                  (#{c.mediaIndex + 1})
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => removeColorFromSizeVariant(idx, cIdx)}
