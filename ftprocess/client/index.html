@@ -13,6 +13,14 @@
     <link rel="dns-prefetch" href="https://res.cloudinary.com" />
     <link rel="dns-prefetch" href="https://connect.facebook.net" />
 
+    <!-- Direct 0ms LCP Hero Preload (Replace with your 1st hero banner URL) -->
+    <link
+      rel="preload"
+      as="image"
+      href="PASTE_YOUR_FIRST_BANNER_URL_HERE"
+      fetchpriority="high"
+    />
+
     <!-- Primary SEO Meta Tags -->
     <title>Kalashree Homz — Home Linens, Bedsheets &amp; Living Essentials</title>
     <meta
@@ -114,10 +122,12 @@
             first &&
             ((first.media && (first.media.thumbnail || first.media.url)) || first.image);
           if (!rawUrl) return;
+          var href = optimizeCloudinary(encodeURI(rawUrl.trim()));
+          if (document.querySelector('link[rel="preload"][href="' + href + '"]')) return;
           var link = document.createElement("link");
           link.rel = "preload";
           link.as = "image";
-          link.href = optimizeCloudinary(encodeURI(rawUrl.trim()));
+          link.href = href;
           link.setAttribute("fetchpriority", "high");
           document.head.appendChild(link);
         }
