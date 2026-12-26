@@ -8,77 +8,79 @@ import { FiUpload, FiX, FiVideo, FiImage, FiPlus, FiTrash2, FiCheck } from 'reac
 import toast from 'react-hot-toast';
 import apiClient, { BASE_URL } from '../../api/apiClient';
 
-const NAMED_COLORS: { name: string; hex: string }[] = [
-  { name: 'Black', hex: '#000000' },
-  { name: 'Charcoal', hex: '#36454F' },
-  { name: 'Dark Grey', hex: '#555555' },
-  { name: 'Grey', hex: '#808080' },
-  { name: 'Silver', hex: '#C0C0C0' },
-  { name: 'White', hex: '#FFFFFF' },
-  { name: 'Ivory', hex: '#FFFFF0' },
-  { name: 'Cream', hex: '#FFFDD0' },
-  { name: 'Beige', hex: '#F5F5DC' },
-  { name: 'Khaki', hex: '#C3B091' },
-  { name: 'Tan', hex: '#D2B48C' },
-  { name: 'Brown', hex: '#8B4513' },
-  { name: 'Chocolate', hex: '#4B2E1E' },
-  { name: 'Maroon', hex: '#800000' },
-  { name: 'Burgundy', hex: '#660033' },
-  { name: 'Wine', hex: '#722F37' },
-  { name: 'Red', hex: '#FF0000' },
-  { name: 'Crimson', hex: '#DC143C' },
-  { name: 'Coral', hex: '#FF7F50' },
-  { name: 'Rust', hex: '#B7410E' },
-  { name: 'Orange', hex: '#FFA500' },
-  { name: 'Peach', hex: '#FFDAB9' },
-  { name: 'Gold', hex: '#FFD700' },
-  { name: 'Mustard', hex: '#E1AD01' },
-  { name: 'Yellow', hex: '#FFFF00' },
-  { name: 'Olive', hex: '#808000' },
-  { name: 'Lime', hex: '#32CD32' },
-  { name: 'Green', hex: '#008000' },
-  { name: 'Forest Green', hex: '#228B22' },
-  { name: 'Emerald', hex: '#046307' },
-  { name: 'Mint', hex: '#98FF98' },
-  { name: 'Teal', hex: '#008080' },
-  { name: 'Turquoise', hex: '#40E0D0' },
-  { name: 'Cyan', hex: '#00FFFF' },
-  { name: 'Sky Blue', hex: '#87CEEB' },
-  { name: 'Blue', hex: '#0000FF' },
-  { name: 'Royal Blue', hex: '#4169E1' },
-  { name: 'Navy Blue', hex: '#000080' },
-  { name: 'Indigo', hex: '#4B0082' },
-  { name: 'Purple', hex: '#800080' },
-  { name: 'Violet', hex: '#8A2BE2' },
-  { name: 'Lavender', hex: '#E6E6FA' },
-  { name: 'Magenta', hex: '#FF00FF' },
-  { name: 'Pink', hex: '#FFC0CB' },
-  { name: 'Hot Pink', hex: '#FF69B4' },
-  { name: 'Rose', hex: '#FF007F' },
-];
+const COLOR_MAP: Record<string, string> = {
+  black: '#000000',
+  charcoal: '#36454F',
+  'dark grey': '#555555',
+  grey: '#808080',
+  gray: '#808080',
+  'light grey': '#D3D3D3',
+  silver: '#C0C0C0',
+  white: '#FFFFFF',
+  'off white': '#FAF9F6',
+  ivory: '#FFFFF0',
+  cream: '#FFFDD0',
+  beige: '#F5F5DC',
+  khaki: '#C3B091',
+  tan: '#D2B48C',
+  coffee: '#6F4E37',
+  brown: '#8B4513',
+  chocolate: '#4B2E1E',
+  maroon: '#800000',
+  burgundy: '#660033',
+  wine: '#722F37',
+  red: '#FF0000',
+  crimson: '#DC143C',
+  coral: '#FF7F50',
+  rust: '#B7410E',
+  orange: '#FFA500',
+  peach: '#FFDAB9',
+  gold: '#FFD700',
+  mustard: '#E1AD01',
+  yellow: '#FFFF00',
+  olive: '#808000',
+  lime: '#32CD32',
+  green: '#008000',
+  'dark green': '#006400',
+  'forest green': '#228B22',
+  emerald: '#046307',
+  mint: '#98FF98',
+  'sea green': '#2E8B57',
+  teal: '#008080',
+  turquoise: '#40E0D0',
+  cyan: '#00FFFF',
+  aqua: '#00FFFF',
+  'sky blue': '#87CEEB',
+  'light blue': '#ADD8E6',
+  blue: '#0000FF',
+  'royal blue': '#4169E1',
+  'navy blue': '#000080',
+  navy: '#000080',
+  indigo: '#4B0082',
+  purple: '#800080',
+  violet: '#8A2BE2',
+  lavender: '#E6E6FA',
+  magenta: '#FF00FF',
+  pink: '#FFC0CB',
+  'baby pink': '#F4C2C2',
+  'hot pink': '#FF69B4',
+  rose: '#FF007F',
+};
 
-function getColorNameFromHex(hex: string): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return 'Custom';
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
+function resolveColorHex(name: string): string {
+  const clean = name.trim().toLowerCase();
+  if (!clean) return '#808080';
+  if (COLOR_MAP[clean]) return COLOR_MAP[clean];
 
-  let closest = NAMED_COLORS[0].name;
-  let minDist = Infinity;
-
-  for (const c of NAMED_COLORS) {
-    const ch = c.hex.replace('#', '');
-    const cr = parseInt(ch.slice(0, 2), 16);
-    const cg = parseInt(ch.slice(2, 4), 16);
-    const cb = parseInt(ch.slice(4, 6), 16);
-    const dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
-    if (dist < minDist) {
-      minDist = dist;
-      closest = c.name;
-    }
+  for (const [key, hex] of Object.entries(COLOR_MAP)) {
+    if (clean.includes(key)) return hex;
   }
-  return closest;
+
+  const noSpace = clean.replace(/\s+/g, '');
+  if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('color', noSpace)) {
+    return noSpace;
+  }
+  return '#808080';
 }
 
 interface MediaItem {
@@ -88,22 +90,12 @@ interface MediaItem {
   thumbnail?: string;
 }
 
-interface VariantColor {
-  name: string;
-  colorCode: string;
-  mediaIndex: number;
-}
-
 interface SizeVariant {
   label: string;
   sellingPrice: string;
   mrp: string;
   stock: string;
   mediaIndices: number[];
-  colors: VariantColor[];
-  newColorName: string;
-  newColorCode: string;
-  newColorMediaIndex: number;
 }
 
 interface HighlightItem {
@@ -135,7 +127,8 @@ const EditProduct: React.FC = () => {
     subcategory: '',
     stock: '',
     sizes: '',
-    returnPolicy: '10 days Returnable',
+    manualColors: '',
+    returnPolicy: '7 Days Returnable',
     deliveryInfo: 'Free Delivery',
     material: '',
     packContents: '',
@@ -193,6 +186,21 @@ const EditProduct: React.FC = () => {
         const defaultMrp = (product.mrp ?? product.price ?? 0).toString();
         const defaultStock = (product.stock ?? 0).toString();
 
+        // Purane colours (colorVariants ya sizeVariants.colors se) load karein
+        const existingColorNames: string[] = [];
+        const seen = new Set<string>();
+        const pushName = (n?: string) => {
+          const clean = (n || '').trim();
+          if (clean && !seen.has(clean.toLowerCase())) {
+            seen.add(clean.toLowerCase());
+            existingColorNames.push(clean);
+          }
+        };
+        (product.colorVariants || []).forEach((cv: any) => pushName(cv?.name));
+        (product.sizeVariants || []).forEach((sv: any) => {
+          (sv?.colors || []).forEach((c: any) => pushName(c?.name));
+        });
+
         setFormData({
           name: product.name,
           brand: product.brand || 'KALASHREE HOMZ',
@@ -203,7 +211,8 @@ const EditProduct: React.FC = () => {
           subcategory: product.subcategory || '',
           stock: defaultStock,
           sizes: (product.sizes || []).join(','),
-          returnPolicy: product.returnPolicy || '10 days Returnable',
+          manualColors: existingColorNames.join(', '),
+          returnPolicy: product.returnPolicy || '7 Days Returnable',
           deliveryInfo: product.deliveryInfo || 'Free Delivery',
           material: product.specifications?.material || '',
           packContents: product.specifications?.packContents || '',
@@ -236,14 +245,6 @@ const EditProduct: React.FC = () => {
         setExistingMedia(mediaItems);
         setMediaToKeep(keepList);
 
-        const fallbackColors: VariantColor[] = (product.colorVariants || [])
-          .filter((cv: any) => cv?.name)
-          .map((cv: any) => ({
-            name: cv.name,
-            colorCode: cv.colorCode || '#800000',
-            mediaIndex: typeof cv.mediaIndex === 'number' ? cv.mediaIndex : -1,
-          }));
-
         const loadedVariants: SizeVariant[] = (product.sizeVariants || []).map((sv: any) => {
           let indices: number[] = [];
           if (Array.isArray(sv.mediaIndices) && sv.mediaIndices.length > 0) {
@@ -258,44 +259,13 @@ const EditProduct: React.FC = () => {
             if (found >= 0) indices = [found];
           }
 
-          const existingColors: VariantColor[] =
-            Array.isArray(sv.colors) && sv.colors.length > 0
-              ? sv.colors.map((c: any) => ({
-                  name: c.name || '',
-                  colorCode: c.colorCode || '#800000',
-                  mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
-                }))
-              : fallbackColors;
-
           return {
             label: sv.label || '',
             sellingPrice: String(sv.sellingPrice ?? defaultSelling),
             mrp: String(sv.mrp ?? defaultMrp),
             stock: String(sv.stock ?? 10),
             mediaIndices: indices,
-            colors: existingColors,
-            newColorName: 'Maroon',
-            newColorCode: '#800000',
-            newColorMediaIndex: -1,
           };
-        });
-
-        const existingLabels = new Set(loadedVariants.map((v) => v.label.toLowerCase()));
-        (product.sizes || []).forEach((sz: string) => {
-          const cleanLabel = String(sz || '').trim();
-          if (cleanLabel && !existingLabels.has(cleanLabel.toLowerCase())) {
-            loadedVariants.push({
-              label: cleanLabel,
-              sellingPrice: defaultSelling,
-              mrp: defaultMrp,
-              stock: defaultStock || '10',
-              mediaIndices: [],
-              colors: fallbackColors,
-              newColorName: 'Maroon',
-              newColorCode: '#800000',
-              newColorMediaIndex: -1,
-            });
-          }
         });
 
         setSizeVariants(loadedVariants);
@@ -346,6 +316,15 @@ const EditProduct: React.FC = () => {
     })),
   ];
 
+  const parsedManualColors = formData.manualColors
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((name) => ({
+      name,
+      colorCode: resolveColorHex(name),
+    }));
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -374,10 +353,6 @@ const EditProduct: React.FC = () => {
         mrp: formData.mrp || '',
         stock: formData.stock || '10',
         mediaIndices: [],
-        colors: [],
-        newColorName: 'Maroon',
-        newColorCode: '#800000',
-        newColorMediaIndex: -1,
       },
     ]);
   };
@@ -401,46 +376,6 @@ const EditProduct: React.FC = () => {
       mediaIndices: exists
         ? current.filter((i) => i !== mediaIdx)
         : [...current, mediaIdx].sort((a, b) => a - b),
-    };
-    setSizeVariants(updated);
-  };
-
-  const handleColorPickerChange = (variantIdx: number, hex: string) => {
-    const autoName = getColorNameFromHex(hex);
-    const updated = [...sizeVariants];
-    updated[variantIdx] = {
-      ...updated[variantIdx],
-      newColorCode: hex,
-      newColorName: autoName,
-    };
-    setSizeVariants(updated);
-  };
-
-  const addColorToSizeVariant = (variantIdx: number) => {
-    const target = sizeVariants[variantIdx];
-    const cleanName = target.newColorName.trim() || getColorNameFromHex(target.newColorCode);
-    const updated = [...sizeVariants];
-    updated[variantIdx] = {
-      ...target,
-      colors: [
-        ...target.colors,
-        {
-          name: cleanName,
-          colorCode: target.newColorCode || '#800000',
-          mediaIndex: target.newColorMediaIndex,
-        },
-      ],
-      newColorName: '',
-      newColorMediaIndex: -1,
-    };
-    setSizeVariants(updated);
-  };
-
-  const removeColorFromSizeVariant = (variantIdx: number, colorIdx: number) => {
-    const updated = [...sizeVariants];
-    updated[variantIdx] = {
-      ...updated[variantIdx],
-      colors: updated[variantIdx].colors.filter((_, i) => i !== colorIdx),
     };
     setSizeVariants(updated);
   };
@@ -513,11 +448,6 @@ const EditProduct: React.FC = () => {
         mediaIndices: sv.mediaIndices
           .filter((i) => i !== index)
           .map((i) => (i > index ? i - 1 : i)),
-        colors: sv.colors.map((c) => ({
-          ...c,
-          mediaIndex:
-            c.mediaIndex === index ? -1 : c.mediaIndex > index ? c.mediaIndex - 1 : c.mediaIndex,
-        })),
       }))
     );
   };
@@ -533,15 +463,6 @@ const EditProduct: React.FC = () => {
         mediaIndices: sv.mediaIndices
           .filter((i) => i !== globalIdx)
           .map((i) => (i > globalIdx ? i - 1 : i)),
-        colors: sv.colors.map((c) => ({
-          ...c,
-          mediaIndex:
-            c.mediaIndex === globalIdx
-              ? -1
-              : c.mediaIndex > globalIdx
-                ? c.mediaIndex - 1
-                : c.mediaIndex,
-        })),
       }))
     );
   };
@@ -568,18 +489,17 @@ const EditProduct: React.FC = () => {
 
     setLoading(true);
 
-    const submitFormData = new FormData();
-    submitFormData.append('name', formData.name);
-    submitFormData.append('brand', formData.brand || 'KALASHREE HOMZ');
-    submitFormData.append('sellingPrice', formData.sellingPrice);
-    submitFormData.append('mrp', formData.mrp);
-    submitFormData.append('description', formData.description);
-    submitFormData.append('category', formData.category);
-    submitFormData.append('subcategory', formData.subcategory);
-    submitFormData.append('stock', formData.stock);
-    submitFormData.append('isActive', String(formData.isActive));
-    submitFormData.append('returnPolicy', formData.returnPolicy);
-    submitFormData.append('deliveryInfo', formData.deliveryInfo);
+    const stockNum = Number(formData.stock) || 10;
+    const totalMediaCount = combinedMediaList.length;
+
+    const cleanColorVariants = parsedManualColors.map((c, idx) => ({
+      name: c.name,
+      colorCode: c.colorCode,
+      sellingPrice: sellingPriceNum,
+      mrp: mrpNum,
+      stock: stockNum,
+      mediaIndex: idx < totalMediaCount ? idx : -1,
+    }));
 
     const cleanSizeVariants = sizeVariants
       .filter((sv) => sv.label.trim())
@@ -590,13 +510,11 @@ const EditProduct: React.FC = () => {
         stock: Number(sv.stock) || 10,
         mediaIndex: sv.mediaIndices.length > 0 ? sv.mediaIndices[0] : -1,
         mediaIndices: sv.mediaIndices,
-        colors: sv.colors
-          .filter((c) => c.name.trim())
-          .map((c) => ({
-            name: c.name.trim(),
-            colorCode: c.colorCode || '#800000',
-            mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
-          })),
+        colors: parsedManualColors.map((c, idx) => ({
+          name: c.name,
+          colorCode: c.colorCode,
+          mediaIndex: idx < totalMediaCount ? idx : -1,
+        })),
       }));
 
     const manualSizes = formData.sizes
@@ -617,9 +535,21 @@ const EditProduct: React.FC = () => {
       careInstructions: formData.careInstructions.trim(),
     };
 
+    const submitFormData = new FormData();
+    submitFormData.append('name', formData.name);
+    submitFormData.append('brand', formData.brand || 'KALASHREE HOMZ');
+    submitFormData.append('sellingPrice', formData.sellingPrice);
+    submitFormData.append('mrp', formData.mrp);
+    submitFormData.append('description', formData.description);
+    submitFormData.append('category', formData.category);
+    submitFormData.append('subcategory', formData.subcategory);
+    submitFormData.append('stock', formData.stock);
+    submitFormData.append('isActive', String(formData.isActive));
+    submitFormData.append('returnPolicy', formData.returnPolicy);
+    submitFormData.append('deliveryInfo', formData.deliveryInfo);
     submitFormData.append('sizes', JSON.stringify(allSizeLabels));
     submitFormData.append('sizeVariants', JSON.stringify(cleanSizeVariants));
-    submitFormData.append('colorVariants', JSON.stringify([]));
+    submitFormData.append('colorVariants', JSON.stringify(cleanColorVariants));
     submitFormData.append('aboutThisItem', JSON.stringify(cleanHighlights));
     submitFormData.append('offers', JSON.stringify(cleanOffers));
     submitFormData.append('specifications', JSON.stringify(specifications));
@@ -664,8 +594,7 @@ const EditProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Edit Product</h1>
             <p className="text-gray-500 mt-1">
-              Manage product photos and link multiple photos &amp; multi-colours (auto name + photo
-              switch) to each size
+              Type colour name manually — exact colour dot appears automatically below the product
             </p>
           </div>
 
@@ -779,10 +708,10 @@ const EditProduct: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. BASIC DETAILS */}
+            {/* 2. BASIC DETAILS + MANUAL COLOUR INPUT */}
             <div className="space-y-4">
               <h2 className="text-lg font-bold text-gray-800 border-b pb-2">
-                2. Basic Product Information
+                2. Basic Product Information &amp; Colour
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -811,6 +740,41 @@ const EditProduct: React.FC = () => {
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
+              </div>
+
+              {/* ✅ MANUAL COLOUR NAME BOX (AUTO COLOUR DOT PREVIEW) */}
+              <div className="bg-orange-50/50 border border-orange-200 rounded-xl p-4">
+                <label className="block text-sm font-bold text-gray-800 mb-1">
+                  Product Colour Name (Manual)
+                </label>
+                <input
+                  type="text"
+                  name="manualColors"
+                  value={formData.manualColors}
+                  onChange={handleChange}
+                  placeholder="Type colour name e.g. Blue  (or multiple: Blue, Grey, Maroon)"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Jo colour name aap likhenge, wahi exact colour dot product ke neeche dikhega
+                </p>
+
+                {parsedManualColors.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 mt-3">
+                    {parsedManualColors.map((c, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-gray-200 text-xs font-bold text-gray-800 shadow-2xs"
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-black/20"
+                          style={{ backgroundColor: c.colorCode }}
+                        />
+                        <span className="capitalize">{c.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -901,16 +865,15 @@ const EditProduct: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. SIZE VARIANTS WITH MULTIPLE PHOTOS + MULTI-COLOR */}
+            {/* 3. SIZE VARIANTS (OPTIONAL) */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
                 <div>
                   <h2 className="text-lg font-bold text-gray-800">
-                    3. Size Variants (Price + Multiple Photos + Multi-Colour)
+                    3. Size Variants (Optional — Price &amp; Photos)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Select multiple photos &amp; add colours (colour name fills automatically &amp;
-                    links to photo)
+                    Add sizes like 5 feet, 7 feet, 9 feet if prices differ by size
                   </p>
                 </div>
                 <button
@@ -925,7 +888,7 @@ const EditProduct: React.FC = () => {
               {sizeVariants.map((sv, idx) => (
                 <div
                   key={idx}
-                  className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-4"
+                  className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3"
                 >
                   <div className="grid grid-cols-12 gap-2 items-center">
                     <div className="col-span-4">
@@ -976,137 +939,43 @@ const EditProduct: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Bottom Row: Multiple Images (Left) + Multi-Color (Right) */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-gray-200">
-                    {/* LEFT: Multiple Photo Selector */}
-                    <div>
-                      <p className="text-xs font-bold text-gray-700 mb-2">
-                        Select Multiple Photos ({sv.mediaIndices.length} selected)
-                      </p>
-                      {combinedMediaList.length === 0 ? (
-                        <p className="text-xs text-gray-400 italic">
-                          Upload photos in Section 1 first to select here
-                        </p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {combinedMediaList.map((m, mIdx) => {
-                            const isSelected = sv.mediaIndices.includes(mIdx);
-                            return (
-                              <button
-                                key={mIdx}
-                                type="button"
-                                onClick={() => toggleVariantMedia(idx, mIdx)}
-                                className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 transition ${
-                                  isSelected
-                                    ? 'border-orange-500 ring-2 ring-orange-300'
-                                    : 'border-gray-200 opacity-70 hover:opacity-100'
-                                }`}
-                                title={`Photo ${m.label}`}
-                              >
-                                {m.type === 'video' ? (
-                                  <video src={m.url} className="w-full h-full object-cover" muted />
-                                ) : (
-                                  <img
-                                    src={m.url}
-                                    alt={`Photo ${m.label}`}
-                                    className="w-full h-full object-cover"
-                                  />
-                                )}
-                                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] font-bold text-center">
-                                  {m.label}
-                                </span>
-                                {isSelected && (
-                                  <span className="absolute top-0.5 right-0.5 bg-orange-500 text-white rounded-full p-0.5">
-                                    <FiCheck size={10} />
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* RIGHT: Multi-Color Selector (Auto Name + Photo Link) */}
-                    <div>
-                      <p className="text-xs font-bold text-gray-700 mb-2">
-                        Multi-Colours for this Size ({sv.colors.length} added)
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <input
-                          type="color"
-                          value={sv.newColorCode}
-                          onChange={(e) => handleColorPickerChange(idx, e.target.value)}
-                          className="w-9 h-9 p-0.5 border border-gray-300 rounded cursor-pointer bg-white flex-shrink-0"
-                          title="Pick colour (Name fills automatically)"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Colour name (auto-filled)"
-                          value={sv.newColorName}
-                          onChange={(e) => updateSizeVariant(idx, 'newColorName', e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              addColorToSizeVariant(idx);
-                            }
-                          }}
-                          className="flex-1 min-w-[110px] px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
-                        />
-                        <select
-                          value={sv.newColorMediaIndex}
-                          onChange={(e) =>
-                            updateSizeVariant(idx, 'newColorMediaIndex', Number(e.target.value))
-                          }
-                          className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
-                          title="Link photo to this colour"
-                        >
-                          <option value={-1}>Photo (Auto)</option>
-                          {combinedMediaList.map((_, mIdx) => (
-                            <option key={mIdx} value={mIdx}>
-                              Photo #{mIdx + 1}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => addColorToSizeVariant(idx)}
-                          className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition"
-                        >
-                          + Add
-                        </button>
-                      </div>
-
-                      {sv.colors.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {sv.colors.map((c, cIdx) => (
-                            <span
-                              key={cIdx}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-800 shadow-2xs"
-                            >
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/20"
-                                style={{ backgroundColor: c.colorCode }}
+                  {combinedMediaList.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-200">
+                      {combinedMediaList.map((m, mIdx) => {
+                        const isSelected = sv.mediaIndices.includes(mIdx);
+                        return (
+                          <button
+                            key={mIdx}
+                            type="button"
+                            onClick={() => toggleVariantMedia(idx, mIdx)}
+                            className={`relative w-12 h-12 rounded-lg overflow-hidden border-2 transition ${
+                              isSelected
+                                ? 'border-orange-500 ring-2 ring-orange-300'
+                                : 'border-gray-200 opacity-70 hover:opacity-100'
+                            }`}
+                          >
+                            {m.type === 'video' ? (
+                              <video src={m.url} className="w-full h-full object-cover" muted />
+                            ) : (
+                              <img
+                                src={m.url}
+                                alt={`Photo ${m.label}`}
+                                className="w-full h-full object-cover"
                               />
-                              <span>{c.name}</span>
-                              {typeof c.mediaIndex === 'number' && c.mediaIndex >= 0 && (
-                                <span className="text-[10px] text-orange-600 font-bold">
-                                  (#{c.mediaIndex + 1})
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => removeColorFromSizeVariant(idx, cIdx)}
-                                className="text-gray-400 hover:text-red-500 ml-0.5"
-                              >
-                                <FiX size={12} />
-                              </button>
+                            )}
+                            <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] font-bold text-center">
+                              {m.label}
                             </span>
-                          ))}
-                        </div>
-                      )}
+                            {isSelected && (
+                              <span className="absolute top-0.5 right-0.5 bg-orange-500 text-white rounded-full p-0.5">
+                                <FiCheck size={9} />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
