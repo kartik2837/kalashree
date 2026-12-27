@@ -491,11 +491,6 @@ export default function ProductDetail() {
     return allMediaItems;
   })();
 
-  const activeColors: VariantColor[] =
-    activeSizeVariant && activeSizeVariant.colors && activeSizeVariant.colors.length > 0
-      ? activeSizeVariant.colors
-      : product?.colorVariants || [];
-
   const handleSelectSize = (sizeLabel: string) => {
     setSelectedSize(sizeLabel);
     setShowSizeError(false);
@@ -510,28 +505,6 @@ export default function ProductDetail() {
       setSelectedColor(product.colorVariants[0]);
     } else {
       setSelectedColor(null);
-    }
-  };
-
-  const handleSelectColor = (cv: VariantColor, colorIndex: number) => {
-    setSelectedColor(cv);
-    setIsAutoPlay(false);
-
-    if (typeof cv.mediaIndex === "number" && cv.mediaIndex >= 0 && allMediaItems[cv.mediaIndex]) {
-      const linkedUrl = allMediaItems[cv.mediaIndex].url;
-      const idxInCurrentGallery = mediaItems.findIndex((m) => m.url === linkedUrl);
-      if (idxInCurrentGallery >= 0) {
-        setOverrideImage(null);
-        setCurrentIndex(idxInCurrentGallery);
-      } else {
-        setOverrideImage(linkedUrl);
-      }
-      return;
-    }
-
-    if (mediaItems.length > 0) {
-      setOverrideImage(null);
-      setCurrentIndex(colorIndex % mediaItems.length);
     }
   };
 
@@ -1274,42 +1247,6 @@ export default function ProductDetail() {
                               ).toLocaleString("en-IN")}
                             </div>
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* MULTI-COLOUR SELECTOR (CLICK = IMAGE CHANGE) */}
-              {activeColors.length > 0 && (
-                <div className="py-3.5 border-b border-stone-100">
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <span className="text-xs sm:text-sm text-stone-500 font-medium">Colour:</span>
-                    <span className="text-xs sm:text-sm font-extrabold text-stone-900 uppercase">
-                      {selectedColor?.name || activeColors[0].name}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {activeColors.map((cv, cIdx) => {
-                      const isSelected = selectedColor?.name === cv.name;
-                      return (
-                        <button
-                          key={cIdx}
-                          type="button"
-                          onClick={() => handleSelectColor(cv, cIdx)}
-                          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 text-xs font-bold transition-all ${
-                            isSelected
-                              ? "border-orange-500 bg-orange-50 text-orange-800 shadow-xs scale-[1.03]"
-                              : "border-stone-200 bg-white text-stone-700 hover:border-orange-300"
-                          }`}
-                        >
-                          <span
-                            className="w-4 h-4 rounded-full border border-black/20 flex-shrink-0"
-                            style={{ backgroundColor: cv.colorCode || "#800000" }}
-                          />
-                          <span>{cv.name}</span>
                         </button>
                       );
                     })}
