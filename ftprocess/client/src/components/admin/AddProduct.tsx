@@ -8,6 +8,64 @@ import { FiUpload, FiX, FiVideo, FiImage, FiPlus, FiTrash2, FiCheck } from 'reac
 import toast from 'react-hot-toast';
 import { resolveAnyColorHex } from '../../utils/colorHelper';
 
+const MULTICOLOR_GRADIENT =
+  'conic-gradient(red, orange, yellow, green, blue, indigo, violet, red)';
+
+const NAMED_COLORS: { name: string; hex: string }[] = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Red', hex: '#FF0000' },
+  { name: 'Maroon', hex: '#800000' },
+  { name: 'Pink', hex: '#FFC0CB' },
+  { name: 'Hot Pink', hex: '#FF69B4' },
+  { name: 'Orange', hex: '#FFA500' },
+  { name: 'Coral', hex: '#FF7F50' },
+  { name: 'Yellow', hex: '#FFFF00' },
+  { name: 'Mustard', hex: '#FFDB58' },
+  { name: 'Gold', hex: '#FFD700' },
+  { name: 'Green', hex: '#008000' },
+  { name: 'Olive', hex: '#808000' },
+  { name: 'Mint', hex: '#98FF98' },
+  { name: 'Teal', hex: '#008080' },
+  { name: 'Blue', hex: '#0000FF' },
+  { name: 'Navy Blue', hex: '#000080' },
+  { name: 'Sky Blue', hex: '#87CEEB' },
+  { name: 'Purple', hex: '#800080' },
+  { name: 'Lavender', hex: '#E6E6FA' },
+  { name: 'Brown', hex: '#8B4513' },
+  { name: 'Beige', hex: '#F5F5DC' },
+  { name: 'Cream', hex: '#FFFDD0' },
+  { name: 'Grey', hex: '#808080' },
+  { name: 'Silver', hex: '#C0C0C0' },
+];
+
+const getNearestColorName = (hex: string): string => {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return '';
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+
+  let closest = NAMED_COLORS[0].name;
+  let minDist = Infinity;
+  for (const c of NAMED_COLORS) {
+    const cNum = parseInt(c.hex.replace('#', ''), 16);
+    const cr = (cNum >> 16) & 255;
+    const cg = (cNum >> 8) & 255;
+    const cb = cNum & 255;
+    const dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+    if (dist < minDist) {
+      minDist = dist;
+      closest = c.name;
+    }
+  }
+  return closest;
+};
+
+const isMulticolorValue = (name?: string, code?: string) =>
+  code === 'multicolor' || (name || '').toLowerCase().includes('multi');
+
 interface VariantColor {
   name: string;
   colorCode: string;
@@ -143,7 +201,6 @@ const AddProduct: React.FC = () => {
     setSizeVariants(updated);
   };
 
-  // ✅ Photo ke neeche colour name type karne par automatic exact colour set hoga
   const setPhotoColorByName = (variantIdx: number, mediaIdx: number, colorName: string) => {
     const updated = [...sizeVariants];
     const sv = updated[variantIdx];
@@ -156,7 +213,9 @@ const AddProduct: React.FC = () => {
         colors: existingColors.filter((c) => c.mediaIndex !== mediaIdx),
       };
     } else {
-      const hex = resolveAnyColorHex(colorName);
+      const hex = colorName.toLowerCase().includes('multi')
+        ? 'multicolor'
+        : resolveAnyColorHex(colorName);
       if (foundIdx >= 0) {
         existingColors[foundIdx] = {
           name: colorName,
@@ -169,6 +228,61 @@ const AddProduct: React.FC = () => {
           colorCode: hex,
           mediaIndex: mediaIdx,
         });
+      }
+      updated[variantIdx] = { ...sv, colors: existingColors };
+    }
+
+    setSizeVariants(updated);
+  };
+
+  const setPhotoColorByHex = (variantIdx: number, mediaIdx: number, hex: string) => {
+    const autoName = getNearestColorName(hex) || 'Custom Color';
+    const updated = [...sizeVariants];
+    const sv = updated[variantIdx];
+    const existingColors = [...(sv.colors || [])];
+    const foundIdx = existingColors.findIndex((c) => c.mediaIndex === mediaIdx);
+
+    const newColor: VariantColor = {
+      name: autoName,
+      colorCode: hex,
+      mediaIndex: mediaIdx,
+    };
+
+    if (foundIdx >= 0) {
+      existingColors[foundIdx] = newColor;
+    } else {
+      existingColors.push(newColor);
+    }
+
+    updated[variantIdx] = { ...sv, colors: existingColors };
+    setSizeVariants(updated);
+  };
+
+  const togglePhotoMulticolor = (variantIdx: number, mediaIdx: number) => {
+    const updated = [...sizeVariants];
+    const sv = updated[variantIdx];
+    const existingColors = [...(sv.colors || [])];
+    const foundIdx = existingColors.findIndex((c) => c.mediaIndex === mediaIdx);
+
+    const currentlyMulti =
+      foundIdx >= 0 &&
+      isMulticolorValue(existingColors[foundIdx].name, existingColors[foundIdx].colorCode);
+
+    if (currentlyMulti) {
+      updated[variantIdx] = {
+        ...sv,
+        colors: existingColors.filter((c) => c.mediaIndex !== mediaIdx),
+      };
+    } else {
+      const multiColor: VariantColor = {
+        name: 'Multicolor',
+        colorCode: 'multicolor',
+        mediaIndex: mediaIdx,
+      };
+      if (foundIdx >= 0) {
+        existingColors[foundIdx] = multiColor;
+      } else {
+        existingColors.push(multiColor);
       }
       updated[variantIdx] = { ...sv, colors: existingColors };
     }
@@ -298,12 +412,13 @@ const AddProduct: React.FC = () => {
           .filter((c) => c.name && c.name.trim())
           .map((c) => ({
             name: c.name.trim(),
-            colorCode: resolveAnyColorHex(c.name),
+            colorCode: isMulticolorValue(c.name, c.colorCode)
+              ? 'multicolor'
+              : c.colorCode || resolveAnyColorHex(c.name),
             mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
           })),
       }));
 
-    // Collect all unique colours for product cards
     const uniqueColorMap = new Map<string, { name: string; colorCode: string }>();
     cleanSizeVariants.forEach((sv) => {
       sv.colors.forEach((c) => {
@@ -322,7 +437,10 @@ const AddProduct: React.FC = () => {
         .forEach((name) => {
           const key = name.toLowerCase();
           if (!uniqueColorMap.has(key)) {
-            uniqueColorMap.set(key, { name, colorCode: resolveAnyColorHex(name) });
+            uniqueColorMap.set(key, {
+              name,
+              colorCode: key.includes('multi') ? 'multicolor' : resolveAnyColorHex(name),
+            });
           }
         });
     }
@@ -397,7 +515,8 @@ const AddProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Add New Product</h1>
             <p className="text-gray-500 mt-1">
-              Type colour name under any photo — exact colour dot appears automatically
+              Type colour name, pick colour, or click Multicolor under any photo — dot &amp; name
+              update automatically
             </p>
           </div>
 
@@ -596,29 +715,29 @@ const AddProduct: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Product Colour (Optional — e.g. Blue, Grey, Maroon)
+                  Product Colour (Optional — e.g. Blue, Grey, Multicolor)
                 </label>
                 <input
                   type="text"
                   name="color"
                   value={formData.color}
                   onChange={handleChange}
-                  placeholder="Type colour name e.g. Blue, Grey, Maroon"
+                  placeholder="Type colour name e.g. Blue, Grey, Multicolor"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>
 
-            {/* 3. SIZE VARIANTS: SIZE -> IMAGES + COLOUR NAME FIELD UNDER EACH IMAGE */}
+            {/* 3. SIZE VARIANTS: SIZE -> IMAGES + COLOUR PICKER / MULTICOLOR / MANUAL NAME */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
                 <div>
                   <h2 className="text-lg font-bold text-gray-800">
-                    3. Size Variants (Size → Photos → Colour Name under Photo)
+                    3. Size Variants (Size → Photos → Colour under Photo)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Tick photos for each size &amp; type colour name under any photo (dot updates
-                    automatically)
+                    Tick photos for each size, then type colour name, pick colour, or click
+                    Multicolor
                   </p>
                 </div>
                 <button
@@ -685,7 +804,7 @@ const AddProduct: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* 2. SIZE KE NEECHE: MULTIPLE IMAGES + HAR IMAGE KE NEECHE COLOUR NAME FIELD */}
+                  {/* 2. MULTIPLE IMAGES + COLOUR CONTROLS UNDER EACH IMAGE */}
                   <div className="pt-2 border-t border-gray-200">
                     <p className="text-xs font-bold text-gray-700 mb-2">
                       Select Photos for {sv.label || 'this Size'} ({sv.mediaIndices.length}{' '}
@@ -700,9 +819,13 @@ const AddProduct: React.FC = () => {
                         {mediaPreviews.map((m, mIdx) => {
                           const isSelected = sv.mediaIndices.includes(mIdx);
                           const photoColor = (sv.colors || []).find((c) => c.mediaIndex === mIdx);
+                          const isMulti = isMulticolorValue(
+                            photoColor?.name,
+                            photoColor?.colorCode
+                          );
 
                           return (
-                            <div key={mIdx} className="flex flex-col items-center gap-1.5 w-24">
+                            <div key={mIdx} className="flex flex-col items-center gap-1.5 w-28">
                               {/* IMAGE */}
                               <button
                                 type="button"
@@ -736,12 +859,16 @@ const AddProduct: React.FC = () => {
                                 )}
                               </button>
 
-                              {/* IMAGE KE TURANT NEECHE COLOUR NAME FIELD + LIVE DOT */}
+                              {/* MANUAL COLOUR NAME FIELD + LIVE DOT */}
                               <div className="relative w-full flex items-center">
                                 {photoColor?.name?.trim() && (
                                   <span
                                     className="w-3 h-3 rounded-full border border-black/25 absolute left-1.5 pointer-events-none"
-                                    style={{ backgroundColor: photoColor.colorCode }}
+                                    style={{
+                                      background: isMulti
+                                        ? MULTICOLOR_GRADIENT
+                                        : photoColor.colorCode,
+                                    }}
                                   />
                                 )}
                                 <input
@@ -753,6 +880,39 @@ const AddProduct: React.FC = () => {
                                     photoColor?.name?.trim() ? 'pl-5' : 'px-1.5'
                                   }`}
                                 />
+                              </div>
+
+                              {/* COLOR PICKER + MULTICOLOR BUTTON */}
+                              <div className="w-full flex items-center justify-between gap-1">
+                                <input
+                                  type="color"
+                                  value={
+                                    !isMulti &&
+                                    photoColor?.colorCode &&
+                                    /^#[0-9A-Fa-f]{6}$/.test(photoColor.colorCode)
+                                      ? photoColor.colorCode
+                                      : '#f97316'
+                                  }
+                                  onChange={(e) => setPhotoColorByHex(idx, mIdx, e.target.value)}
+                                  title="Pick color (auto-fills name)"
+                                  className="w-7 h-6 p-0.5 border border-gray-300 rounded cursor-pointer bg-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => togglePhotoMulticolor(idx, mIdx)}
+                                  title="Set Multicolor"
+                                  className={`flex-1 flex items-center justify-center gap-1 py-1 px-1.5 rounded text-[10px] font-semibold border transition ${
+                                    isMulti
+                                      ? 'bg-gray-900 text-white border-gray-900'
+                                      : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full inline-block border border-white/60 shrink-0"
+                                    style={{ background: MULTICOLOR_GRADIENT }}
+                                  />
+                                  Multi
+                                </button>
                               </div>
                             </div>
                           );
