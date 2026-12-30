@@ -78,6 +78,7 @@ interface VariantColor {
   name: string;
   colorCode: string;
   mediaIndex?: number;
+  isCustomHex?: boolean;
 }
 
 interface SizeVariant {
@@ -236,13 +237,18 @@ const EditProduct: React.FC = () => {
           }
 
           const existingColors: VariantColor[] = Array.isArray(sv.colors)
-            ? sv.colors.map((c: any) => ({
-                name: c.name || '',
-                colorCode: isMulticolorValue(c.name, c.colorCode)
+            ? sv.colors.map((c: any) => {
+                const isMulti = isMulticolorValue(c.name, c.colorCode);
+                const resolvedCode = isMulti
                   ? 'multicolor'
-                  : c.colorCode || resolveAnyColorHex(c.name || ''),
-                mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
-              }))
+                  : c.colorCode || resolveAnyColorHex(c.name || '');
+                return {
+                  name: c.name || '',
+                  colorCode: resolvedCode,
+                  mediaIndex: typeof c.mediaIndex === 'number' ? c.mediaIndex : -1,
+                  isCustomHex: !isMulti && /^#[0-9A-Fa-f]{6}$/.test(resolvedCode),
+                };
+              })
             : [];
 
           return {
@@ -374,42 +380,61 @@ const EditProduct: React.FC = () => {
     setSizeVariants(updated);
   };
 
-  // Manual color name type karne par automatic exact color / multicolor set hoga
+  // Manual color name change: agar color picker se color choose kiya hai toh wahi colorCode lock rahega
   const setPhotoColorByName = (variantIdx: number, mediaIdx: number, colorName: string) => {
     const updated = [...sizeVariants];
     const sv = updated[variantIdx];
     const existingColors = [...(sv.colors || [])];
     const foundIdx = existingColors.findIndex((c) => c.mediaIndex === mediaIdx);
 
-    if (!colorName.trim()) {
-      updated[variantIdx] = {
-        ...sv,
-        colors: existingColors.filter((c) => c.mediaIndex !== mediaIdx),
-      };
-    } else {
+    if (foundIdx >= 0) {
+      const current = existingColors[foundIdx];
+
+      if (colorName.toLowerCase().includes('multi')) {
+        existingColors[foundIdx] = {
+          ...current,
+          name: colorName,
+          colorCode: 'multicolor',
+          isCustomHex: false,
+        };
+      } else if (current.isCustomHex) {
+        // Picker se choose kiya hua color wahi rahega, sirf naam update hoga
+        existingColors[foundIdx] = {
+          ...current,
+          name: colorName,
+        };
+      } else if (!colorName.trim()) {
+        updated[variantIdx] = {
+          ...sv,
+          colors: existingColors.filter((c) => c.mediaIndex !== mediaIdx),
+        };
+        setSizeVariants(updated);
+        return;
+      } else {
+        existingColors[foundIdx] = {
+          ...current,
+          name: colorName,
+          colorCode: resolveAnyColorHex(colorName),
+        };
+      }
+      updated[variantIdx] = { ...sv, colors: existingColors };
+    } else if (colorName.trim()) {
       const hex = colorName.toLowerCase().includes('multi')
         ? 'multicolor'
         : resolveAnyColorHex(colorName);
-      if (foundIdx >= 0) {
-        existingColors[foundIdx] = {
-          name: colorName,
-          colorCode: hex,
-          mediaIndex: mediaIdx,
-        };
-      } else {
-        existingColors.push({
-          name: colorName,
-          colorCode: hex,
-          mediaIndex: mediaIdx,
-        });
-      }
+      existingColors.push({
+        name: colorName,
+        colorCode: hex,
+        mediaIndex: mediaIdx,
+        isCustomHex: false,
+      });
       updated[variantIdx] = { ...sv, colors: existingColors };
     }
 
     setSizeVariants(updated);
   };
 
-  // Color picker se choose karne par automatic nearest color name fill hoga
+  // Color picker se choose karne par exact hex lock hoga aur default nearest name fill hoga
   const setPhotoColorByHex = (variantIdx: number, mediaIdx: number, hex: string) => {
     const autoName = getNearestColorName(hex) || 'Custom Color';
     const updated = [...sizeVariants];
@@ -421,6 +446,7 @@ const EditProduct: React.FC = () => {
       name: autoName,
       colorCode: hex,
       mediaIndex: mediaIdx,
+      isCustomHex: true,
     };
 
     if (foundIdx >= 0) {
@@ -454,6 +480,7 @@ const EditProduct: React.FC = () => {
         name: 'Multicolor',
         colorCode: 'multicolor',
         mediaIndex: mediaIdx,
+        isCustomHex: false,
       };
       if (foundIdx >= 0) {
         existingColors[foundIdx] = multiColor;
@@ -728,8 +755,7 @@ const EditProduct: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">Edit Product</h1>
             <p className="text-gray-500 mt-1">
-              Type colour name, pick colour, or click Multicolor under any photo — dot &amp; name
-              update automatically
+              Pick a colour &amp; rename it freely (picked colour stays locked), or click Multicolor
             </p>
           </div>
 
@@ -987,7 +1013,7 @@ const EditProduct: React.FC = () => {
                     3. Size Variants (Size → Photos → Colour under Photo)
                   </h2>
                   <p className="text-xs text-gray-500">
-                    Tick photos for each size, then type colour name, pick colour, or click
+                    Pick colour &amp; edit name freely without changing the picked colour, or click
                     Multicolor
                   </p>
                 </div>
@@ -1074,6 +1100,7 @@ const EditProduct: React.FC = () => {
                             photoColor?.name,
                             photoColor?.colorCode
                           );
+                          const showDot = Boolean(photoColor?.colorCode);
 
                           return (
                             <div key={mIdx} className="flex flex-col items-center gap-1.5 w-28">
@@ -1112,13 +1139,13 @@ const EditProduct: React.FC = () => {
 
                               {/* MANUAL COLOUR NAME FIELD + LIVE DOT */}
                               <div className="relative w-full flex items-center">
-                                {photoColor?.name?.trim() && (
+                                {showDot && (
                                   <span
                                     className="w-3 h-3 rounded-full border border-black/25 absolute left-1.5 pointer-events-none"
                                     style={{
                                       background: isMulti
                                         ? MULTICOLOR_GRADIENT
-                                        : photoColor.colorCode,
+                                        : photoColor?.colorCode,
                                     }}
                                   />
                                 )}
@@ -1128,7 +1155,7 @@ const EditProduct: React.FC = () => {
                                   value={photoColor?.name || ''}
                                   onChange={(e) => setPhotoColorByName(idx, mIdx, e.target.value)}
                                   className={`w-full py-1 pr-1.5 border border-gray-300 rounded text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-orange-500 ${
-                                    photoColor?.name?.trim() ? 'pl-5' : 'px-1.5'
+                                    showDot ? 'pl-5' : 'px-1.5'
                                   }`}
                                 />
                               </div>
@@ -1145,7 +1172,7 @@ const EditProduct: React.FC = () => {
                                       : '#f97316'
                                   }
                                   onChange={(e) => setPhotoColorByHex(idx, mIdx, e.target.value)}
-                                  title="Pick color (auto-fills name)"
+                                  title="Pick color (locks colour, you can edit name)"
                                   className="w-7 h-6 p-0.5 border border-gray-300 rounded cursor-pointer bg-white"
                                 />
                                 <button
