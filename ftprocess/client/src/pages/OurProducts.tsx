@@ -178,7 +178,7 @@ const OurProducts: React.FC = () => {
 
   if (loading) {
     return (
-      <section className="bg-gradient-to-b from-[#FFFBF5] via-[#FFF7ED]/70 to-[#FFFBF5] py-10 px-4 sm:px-6 lg:px-8">
+      <section className="bg-gradient-to-b from-[#FFFBF5] via-[#FFF7ED]/70 to-[#FFFBF5] py-10 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="max-w-7xl mx-auto">
           <div className="h-8 w-52 bg-orange-200/50 rounded-full mx-auto mb-3" />
           <div className="h-4 w-72 bg-stone-200/60 rounded-full mx-auto mb-8" />
@@ -201,7 +201,7 @@ const OurProducts: React.FC = () => {
   }
 
   return (
-    <section className="bg-gradient-to-b from-[#FFFBF5] via-[#FFF7ED]/70 to-[#FFFBF5] py-8 sm:py-12 px-3 sm:px-6 lg:px-8">
+    <section className="bg-gradient-to-b from-[#FFFBF5] via-[#FFF7ED]/70 to-[#FFFBF5] py-8 sm:py-12 px-3 sm:px-6 lg:px-8 overflow-x-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Header Section */}
         <div className="text-center mb-8">
@@ -269,35 +269,26 @@ const OurProducts: React.FC = () => {
             </div>
           </div>
 
-          {/* Horizontal Category Filter Pills */}
+          {/* Horizontal Category Filter Pills with Visible Mobile Scrollbar */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors duration-200 ${
-                  selectedCategory === ''
-                    ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-xs'
-                    : 'bg-stone-100/80 text-stone-600 hover:bg-orange-50 hover:text-orange-600'
-                }`}
-              >
-                All ({products.length})
-              </button>
-
-              {categories.map((cat) => (
-                <button
-                  type="button"
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors duration-200 ${
-                    selectedCategory === cat
-                      ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-xs'
-                      : 'bg-stone-100/80 text-stone-600 hover:bg-orange-50 hover:text-orange-600'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            <div className="flex items-center gap-2 overflow-x-auto category-scrollbar pb-2 pt-0.5">
+              {categories.map((cat) => {
+                const isSelected = selectedCategory === cat;
+                return (
+                  <button
+                    type="button"
+                    key={cat}
+                    onClick={() => setSelectedCategory(isSelected ? '' : cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex-shrink-0 transition-colors duration-200 ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-xs'
+                        : 'bg-stone-100/80 text-stone-600 hover:bg-orange-50 hover:text-orange-600'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -493,12 +484,21 @@ const OurProducts: React.FC = () => {
       </div>
 
       <style>{`
-        .no-scrollbar::-webkit-scrollbar {
-          display: none;
+        .category-scrollbar {
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: thin;
+          scrollbar-color: #fb923c #ffedd5;
         }
-        .no-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
+        .category-scrollbar::-webkit-scrollbar {
+          height: 5px;
+        }
+        .category-scrollbar::-webkit-scrollbar-track {
+          background: #ffedd5;
+          border-radius: 9999px;
+        }
+        .category-scrollbar::-webkit-scrollbar-thumb {
+          background: linear-gradient(to right, #f97316, #f43f5e);
+          border-radius: 9999px;
         }
       `}</style>
     </section>
