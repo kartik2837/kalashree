@@ -4,9 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],
-  esbuild: {
-    drop: ['console', 'debugger'],
-  },
   build: {
     target: 'es2022',
     cssCodeSplit: true,
