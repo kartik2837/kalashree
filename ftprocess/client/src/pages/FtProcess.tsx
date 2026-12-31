@@ -42,7 +42,7 @@ interface FooterProps {
   year?: number;
 }
 
-const FOOTER_CACHE_KEY = 'kh_footer_config_v1';
+const FOOTER_CACHE_KEY = 'kh_footer_config_v2';
 
 const DEFAULT_FOOTER_CONFIG: FooterConfig = {
   brandName: 'Kalashree Homz',
@@ -50,9 +50,9 @@ const DEFAULT_FOOTER_CONFIG: FooterConfig = {
   description:
     'Kalashree Homz – your trusted destination for premium towels, luxury bedsheets, and home linens with the best designs. We bring you comfort, style, and quality for every room.',
   socialLinks: {
-    facebook: '#',
-    instagram: '#',
-    youtube: '#',
+    facebook: 'https://www.facebook.com/Kalashreehomzofficial/',
+    instagram: 'https://www.instagram.com/kalashreehomz54/',
+    youtube: 'https://www.youtube.com/@KalashreeHomz-g1z',
     whatsapp: 'https://wa.me/919818916932',
   },
   quickLinksTitle: 'Quick Links',
@@ -94,6 +94,12 @@ const DEFAULT_FOOTER_CONFIG: FooterConfig = {
     { label: 'Return & Refund Policies', url: '/policy/return-refund-policies' },
     { label: 'Shipping & Delivery', url: '/policy/shipping-delivery' },
   ],
+};
+
+const pickSocialUrl = (incoming?: string, fallback?: string): string | undefined => {
+  const clean = (incoming || '').trim();
+  if (!clean || clean === '#') return fallback;
+  return clean;
 };
 
 const resolveMediaUrl = (url?: string): string => {
@@ -139,10 +145,10 @@ const normalizeFooterResponse = (raw: any): FooterConfig => {
     logoUrl: adminLogo || DEFAULT_FOOTER_CONFIG.logoUrl,
     description: src.description || src.aboutText || DEFAULT_FOOTER_CONFIG.description,
     socialLinks: {
-      facebook: incomingSocial.facebook ?? DEFAULT_FOOTER_CONFIG.socialLinks.facebook,
-      instagram: incomingSocial.instagram ?? DEFAULT_FOOTER_CONFIG.socialLinks.instagram,
-      youtube: incomingSocial.youtube ?? DEFAULT_FOOTER_CONFIG.socialLinks.youtube,
-      whatsapp: incomingSocial.whatsapp ?? DEFAULT_FOOTER_CONFIG.socialLinks.whatsapp,
+      facebook: pickSocialUrl(incomingSocial.facebook, DEFAULT_FOOTER_CONFIG.socialLinks.facebook),
+      instagram: pickSocialUrl(incomingSocial.instagram, DEFAULT_FOOTER_CONFIG.socialLinks.instagram),
+      youtube: pickSocialUrl(incomingSocial.youtube, DEFAULT_FOOTER_CONFIG.socialLinks.youtube),
+      whatsapp: pickSocialUrl(incomingSocial.whatsapp, DEFAULT_FOOTER_CONFIG.socialLinks.whatsapp),
     },
     quickLinksTitle:
       src.quickLinksTitle || src.quick_links_title || DEFAULT_FOOTER_CONFIG.quickLinksTitle,
@@ -292,6 +298,8 @@ const FtProcess: React.FC<FooterProps> = ({ year = new Date().getFullYear() }) =
                   key={logoSrc}
                   src={logoSrc}
                   alt={`${config.brandName} logo`}
+                  width={176}
+                  height={176}
                   loading="lazy"
                   decoding="async"
                   className="h-32 md:h-44 w-auto object-contain transition-all duration-300 group-hover:scale-110 group-hover:rotate-1 animate-float"
@@ -305,11 +313,12 @@ const FtProcess: React.FC<FooterProps> = ({ year = new Date().getFullYear() }) =
               {config.socialLinks.facebook && (
                 <a
                   href={config.socialLinks.facebook}
-                  target={config.socialLinks.facebook.startsWith('http') ? '_blank' : undefined}
-                  rel={config.socialLinks.facebook.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
                   className="text-gray-400 hover:text-orange-500 transition-all duration-300 hover:scale-125 hover:rotate-6"
                 >
-                  <span className="https://www.facebook.com/Kalashreehomzofficial">Facebook</span>
+                  <span className="sr-only">Facebook</span>
                   <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.99h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
                   </svg>
@@ -318,8 +327,9 @@ const FtProcess: React.FC<FooterProps> = ({ year = new Date().getFullYear() }) =
               {config.socialLinks.instagram && (
                 <a
                   href={config.socialLinks.instagram}
-                  target={config.socialLinks.instagram.startsWith('http') ? '_blank' : undefined}
-                  rel={config.socialLinks.instagram.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
                   className="text-gray-400 hover:text-orange-500 transition-all duration-300 hover:scale-125 hover:-rotate-6"
                 >
                   <span className="sr-only">Instagram</span>
@@ -331,8 +341,9 @@ const FtProcess: React.FC<FooterProps> = ({ year = new Date().getFullYear() }) =
               {config.socialLinks.youtube && (
                 <a
                   href={config.socialLinks.youtube}
-                  target={config.socialLinks.youtube.startsWith('http') ? '_blank' : undefined}
-                  rel={config.socialLinks.youtube.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
                   className="text-gray-400 hover:text-orange-500 transition-all duration-300 hover:scale-125 hover:-rotate-12"
                 >
                   <span className="sr-only">YouTube</span>
@@ -344,8 +355,9 @@ const FtProcess: React.FC<FooterProps> = ({ year = new Date().getFullYear() }) =
               {config.socialLinks.whatsapp && (
                 <a
                   href={config.socialLinks.whatsapp}
-                  target={config.socialLinks.whatsapp.startsWith('http') ? '_blank' : undefined}
-                  rel={config.socialLinks.whatsapp.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
                   className="text-gray-400 hover:text-orange-500 transition-all duration-300 hover:scale-125 hover:rotate-12"
                 >
                   <span className="sr-only">WhatsApp</span>
