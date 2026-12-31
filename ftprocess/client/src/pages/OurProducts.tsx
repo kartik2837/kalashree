@@ -182,11 +182,11 @@ const OurProducts: React.FC = () => {
         <div className="max-w-7xl mx-auto">
           <div className="h-8 w-52 bg-orange-200/50 rounded-full mx-auto mb-3" />
           <div className="h-4 w-72 bg-stone-200/60 rounded-full mx-auto mb-8" />
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+          <div className="flex overflow-x-auto gap-3.5 pb-3 custom-scrollbar sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:overflow-visible">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <div
                 key={n}
-                className="bg-white/80 rounded-2xl p-3 space-y-3 shadow-xs h-[330px]"
+                className="w-[175px] flex-shrink-0 sm:w-auto bg-white/80 rounded-2xl p-3 space-y-3 shadow-xs h-[330px]"
               >
                 <div className="h-44 sm:h-52 bg-orange-100/60 rounded-xl" />
                 <div className="h-4 w-3/4 bg-stone-200/70 rounded" />
@@ -245,13 +245,8 @@ const OurProducts: React.FC = () => {
               )}
             </div>
 
-            {/* Right: Item Count & Sort Dropdown */}
-            <div className="flex items-center justify-between sm:justify-end gap-3">
-              <span className="text-xs font-semibold text-stone-500">
-                Showing <strong className="text-stone-800">{displayedProducts.length}</strong> of{' '}
-                <strong className="text-stone-800">{filteredProducts.length}</strong> items
-              </span>
-
+            {/* Right: Sort Dropdown */}
+            <div className="flex items-center justify-end gap-3">
               <div className="relative">
                 <FiSliders className="absolute left-3 top-1/2 -translate-y-1/2 text-orange-500 w-3.5 h-3.5 pointer-events-none" />
                 <select
@@ -271,7 +266,19 @@ const OurProducts: React.FC = () => {
 
           {/* Horizontal Category Filter Pills with Visible Mobile Scrollbar */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto category-scrollbar pb-2 pt-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex-shrink-0 transition-colors duration-200 ${
+                  selectedCategory === ''
+                    ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-xs'
+                    : 'bg-stone-100/80 text-stone-600 hover:bg-orange-50 hover:text-orange-600'
+                }`}
+              >
+                All
+              </button>
+
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat;
                 return (
@@ -318,8 +325,8 @@ const OurProducts: React.FC = () => {
           </div>
         ) : (
           <>
-            {/* Responsive Product Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5">
+            {/* Mobile: Horizontal Scroll | Desktop: Grid */}
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-3 custom-scrollbar sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-5 sm:overflow-visible sm:pb-0">
               {displayedProducts.map((product) => {
                 const sellingPrice = getSellingPrice(product);
                 const mrp = getMrp(product);
@@ -332,7 +339,7 @@ const OurProducts: React.FC = () => {
                 return (
                   <div
                     key={product._id}
-                    className="group bg-white rounded-2xl overflow-hidden shadow-[0_6px_22px_-6px_rgba(28,25,23,0.08)] hover:shadow-[0_18px_36px_-10px_rgba(234,88,12,0.18)] transition-shadow duration-300 flex flex-col h-full"
+                    className="w-[175px] flex-shrink-0 snap-start sm:w-auto group bg-white rounded-2xl overflow-hidden shadow-[0_6px_22px_-6px_rgba(28,25,23,0.08)] hover:shadow-[0_18px_36px_-10px_rgba(234,88,12,0.18)] transition-shadow duration-300 flex flex-col h-full"
                   >
                     {/* Image Container */}
                     <div className="relative h-44 sm:h-52 bg-gradient-to-b from-[#FFF9F2] to-[#FDF6EC] overflow-hidden">
@@ -465,17 +472,31 @@ const OurProducts: React.FC = () => {
                   </div>
                 );
               })}
+
+              {/* Mobile End-of-Scroll View More Card */}
+              {visibleCount < filteredProducts.length && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 10)}
+                  className="sm:hidden w-[140px] flex-shrink-0 snap-start rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50/70 hover:bg-orange-100/70 flex flex-col items-center justify-center gap-2 p-4 text-orange-600 font-bold text-xs transition-colors"
+                >
+                  <span className="w-10 h-10 rounded-full bg-white shadow-xs flex items-center justify-center text-lg">
+                    +
+                  </span>
+                  <span>View More</span>
+                </button>
+              )}
             </div>
 
-            {/* Load More Button */}
+            {/* View More Button */}
             {visibleCount < filteredProducts.length && (
-              <div className="text-center mt-8">
+              <div className="text-center mt-6 sm:mt-8">
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + 10)}
                   className="px-6 py-2.5 rounded-full bg-white border border-orange-200 text-orange-600 hover:bg-orange-50 text-xs sm:text-sm font-bold shadow-xs transition-colors"
                 >
-                  Load More ({filteredProducts.length - visibleCount} remaining)
+                  View More
                 </button>
               </div>
             )}
@@ -484,19 +505,19 @@ const OurProducts: React.FC = () => {
       </div>
 
       <style>{`
-        .category-scrollbar {
+        .custom-scrollbar {
           -webkit-overflow-scrolling: touch;
           scrollbar-width: thin;
           scrollbar-color: #fb923c #ffedd5;
         }
-        .category-scrollbar::-webkit-scrollbar {
+        .custom-scrollbar::-webkit-scrollbar {
           height: 5px;
         }
-        .category-scrollbar::-webkit-scrollbar-track {
+        .custom-scrollbar::-webkit-scrollbar-track {
           background: #ffedd5;
           border-radius: 9999px;
         }
-        .category-scrollbar::-webkit-scrollbar-thumb {
+        .custom-scrollbar::-webkit-scrollbar-thumb {
           background: linear-gradient(to right, #f97316, #f43f5e);
           border-radius: 9999px;
         }
